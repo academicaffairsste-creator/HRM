@@ -1,0 +1,195 @@
+%% HRM Web App · ERD (schema v2). Xem bằng Mermaid (VS Code: Markdown Preview Mermaid, hoặc mermaid.live)
+erDiagram
+    USERS ||--o{ RECRUITMENT_REQUESTS : "tạo (requester_id)"
+    USERS ||--o{ RECRUITMENT_REQUESTS : "soạn JD (jd_author_id)"
+    USERS ||--o{ NOTIFICATIONS : "nhận"
+    USERS ||--o{ OUTBOX : "gửi (created_by)"
+    USERS ||--o{ DOCUMENTS : "tải lên"
+    USERS ||--o{ PERIODS : "khóa kỳ (locked_by)"
+    USERS ||--o{ PAYSLIPS : "gửi (sent_by)"
+
+    EMPLOYEES ||--o{ CONTRACTS : "có"
+    EMPLOYEES ||--o{ DOCUMENTS : "có"
+    EMPLOYEES ||--o{ ATTENDANCE : "chấm công theo kỳ"
+    EMPLOYEES ||--o{ PAYROLL_INPUTS : "khoản biến động theo kỳ"
+    EMPLOYEES ||--o{ PAYSLIPS : "phiếu lương theo kỳ"
+    EMPLOYEES ||..o{ TRAINING_PARTICIPANTS : "theo employee_code (không FK)"
+
+    PERIODS ||--o{ ATTENDANCE : "period"
+    PERIODS ||..o{ PAYROLL_INPUTS : "period"
+    PERIODS ||..o{ PAYSLIPS : "period"
+
+    TRAINING_PROGRAMS ||--o{ TRAINING_PARTICIPANTS : "học viên"
+
+    USERS {
+        int id PK
+        text username UK "COLLATE NOCASE"
+        text password_hash "bcrypt"
+        text full_name
+        text email
+        text role "admin | hr | manager"
+        text department "bắt buộc với manager"
+        int active
+        text created_at
+    }
+    EMPLOYEES {
+        int id PK
+        text code UK "Mã NV (11001…)"
+        text full_name
+        text department
+        text position
+        text dob
+        text id_number "CCCD"
+        text join_date
+        text leave_date
+        text status "active | left"
+        text email
+        text phone
+        text bank_account
+        text region "MNA | MBA"
+        text grade "Cấp bậc"
+        text level "Vị trí công việc"
+        real lcb "Lương cơ bản"
+        real hscv "Hiệu suất công việc"
+        real meal
+        real fuel
+        real travel
+        real phone_allowance
+        real housing
+        real other_allowance
+        real insurance_salary "0 = dùng LCB"
+        text insurance_status "Y | N | TS | KL | TN"
+        text tax_method "progressive | flat10"
+        int dependents "Số NPT"
+        int union_member
+    }
+    CONTRACTS {
+        int id PK
+        int employee_id FK
+        text type
+        text start_date
+        text end_date "NULL = không thời hạn"
+        text status
+    }
+    DOCUMENTS {
+        int id PK
+        int employee_id FK
+        text name
+        text stored_name "data/uploads/<uuid>"
+        int size
+        int uploaded_by FK
+        text uploaded_at
+    }
+    PERIODS {
+        text period PK "YYYY-MM"
+        int locked
+        int locked_by FK
+        text locked_at
+        int records
+    }
+    ATTENDANCE {
+        int id PK
+        text period
+        int employee_id FK
+        real work_days "X"
+        real leave_days "P"
+        real holiday_days "L"
+        real unpaid_days "KL, O, TS"
+        real ot_hours
+        int exceptions
+        text source "machine | monthly"
+    }
+    PAYROLL_INPUTS {
+        text period PK
+        int employee_id PK, FK
+        text data "JSON: thưởng, OT, điều chỉnh…"
+    }
+    PAYSLIPS {
+        int id PK
+        text period
+        int employee_id FK
+        real gross
+        real deduction
+        real net
+        text detail "JSON: toàn bộ kết quả tính"
+        text sent_at
+        int sent_by FK
+    }
+    RECRUITMENT_REQUESTS {
+        int id PK
+        text position
+        int quantity
+        text department
+        text salary_range
+        text needed_by
+        text reason
+        text job_description "trưởng phòng ghi"
+        text candidate_profile "trưởng phòng ghi"
+        text status "draft…closed"
+        int requester_id FK
+        text jd_description
+        text jd_requirements
+        text jd_benefits
+        int jd_author_id FK
+        text review_note
+        text created_at
+        text updated_at
+    }
+    TRAINING_PROGRAMS {
+        int id PK
+        text course
+        text goal
+        text audience
+        text format
+        text location
+        text vendor
+        text trainer
+        text cost
+        int year
+        int from_month
+        int to_month
+        text color
+    }
+    TRAINING_PARTICIPANTS {
+        int program_id PK, FK
+        text employee_code PK
+        text full_name
+        text department
+        text email
+        text result "registered | completed"
+    }
+    NOTIFICATIONS {
+        int id PK
+        int user_id FK
+        text title
+        text body
+        text link
+        text read_at
+        text created_at
+    }
+    OUTBOX {
+        int id PK
+        text kind "payslip | recruitment | training"
+        text to_email
+        text subject
+        text body
+        text status "queued | sent | failed | logged"
+        text error
+        int created_by FK
+        text created_at
+    }
+    RECRUITMENT_REQUESTS ||--o{ DIM_CANDIDATE : "CV ứng viên"
+    DIM_CANDIDATE {
+        int id PK
+        int request_id FK
+        text full_name
+        text email
+        text phone
+        text dob
+        text skills
+        text file_name
+    }
+    SETTINGS {
+        text key PK
+        text value "JSON"
+    }

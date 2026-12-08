@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/*
+!data/model/
+*.log
+.env
+
+tai-khoan.txt
+smtp.local.bat
+.claude/

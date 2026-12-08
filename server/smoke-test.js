@@ -1,0 +1,171 @@
+// End-to-end smoke test against a throwaway database: `npm run check`.
+// Verifies login, role gating (manager → recruitment only) and the main flows.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hrm-test-'));
+const PORT = 3999;
+const base = `http://localhost:${PORT}/api`;
+const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.js'], {
+  env: { ...process.env, DATA_DIR: dir, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'],
+});
+await new Promise((ok) => srv.stdout.on('data', (d) => String(d).includes('đang chạy') && ok()));
+
+function client() {
+  let cookie = '';
+  return async (method, url, body) => {
+    const res = await fetch(base + url, {
+      method, headers: { 'content-type': 'application/json', cookie }, body: body ? JSON.stringify(body) : undefined,
+    });
+    const set = res.headers.get('set-cookie');
+    if (set) cookie = set.split(';')[0];
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+}
+
+/** One-page PDF with a text layer, enough for the CV reader. */
+function tinyPdf(lines) {
+  const content = `BT /F1 12 Tf 50 750 Td 18 TL ${lines.map((l) => `(${l}) Tj T*`).join(' ')} ET`;
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', `<< /Length ${content.length} >>\nstream\n${content}\nendstream`];
+  let pdf = '%PDF-1.4\n';
+  const at = objs.map((o, i) => { const p = pdf.length; pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}`;
+  return pdf + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+}
+
+let passed = 0;
+const ok = (cond, name) => { assert.ok(cond, name); passed++; console.log('  ✓', name); };
+
+try {
+  const anon = client();
+  ok((await anon('GET', '/dashboard')).status === 401, 'chưa đăng nhập → 401');
+  ok((await anon('POST', '/auth/login', { username: 'admin', password: 'sai' })).status === 401, 'sai mật khẩu → 401');
+
+  const hr = client();
+  const login = await hr('POST', '/auth/login', { username: 'hr.lan', password: 'Hr@12345' });
+  ok(login.status === 200 && login.body.user.modules.includes('payroll'), 'HR đăng nhập, có module lương');
+  const hc = (await hr('GET', '/dashboard')).body.stats.headcount;
+  ok(hc >= 70 && hc <= 150, `công ty giả lập ${hc} nhân sự (70–150)`);
+  ok((await hr('GET', '/users')).status === 403, 'HR thường không vào được quản lý tài khoản');
+
+  const admin0 = client();
+  await admin0('POST', '/auth/login', { username: 'admin', password: 'Admin@123' });
+  const tp = client();
+  const tpLogin = await tp('POST', '/auth/login', { username: 'tp.minh', password: 'Tp@12345' });
+  ok(JSON.stringify(tpLogin.body.user.modules) === '["recruitment"]', 'trưởng phòng chỉ có module tuyển dụng');
+  for (const url of ['/dashboard', '/attendance', '/payroll', '/training', '/employees', '/users']) {
+    ok((await tp('GET', url)).status === 403, `trưởng phòng bị chặn ${url}`);
+  }
+  const mine = (await tp('GET', '/recruitment')).body;
+  ok(mine.length > 0 && mine.every((x) => x.department === 'Kỹ thuật'), 'trưởng phòng chỉ thấy yêu cầu phòng mình');
+
+  // Full recruitment loop: manager files → HR writes JD → manager approves.
+  ok((await tp('POST', '/recruitment', { position: 'Data Engineer', submit: true })).status === 400, 'gửi yêu cầu thiếu mô tả công việc → 400');
+  const created = await tp('POST', '/recruitment', { position: 'Data Engineer', quantity: 1, department: 'Kinh doanh', submit: true,
+    jobDescription: 'Xây pipeline dữ liệu', candidateProfile: '2+ năm Python, SQL' });
+  ok(created.status === 201 && created.body.department === 'Kỹ thuật' && created.body.status === 'submitted', 'trưởng phòng gửi yêu cầu (ép về phòng mình)');
+  ok((await tp('PUT', `/recruitment/${created.body.id}/jd`, { description: 'x' })).status === 403, 'trưởng phòng không soạn được JD');
+  const jd = await hr('PUT', `/recruitment/${created.body.id}/jd`, { description: 'Xây pipeline dữ liệu', requirements: '2+ năm', send: true });
+  ok(jd.body.status === 'jd_pending', 'HR gửi JD → chờ duyệt');
+  const bell = (await tp('GET', '/notifications')).body;
+  ok(bell.unread > 0 && bell.items[0].title.includes('Data Engineer'), 'trưởng phòng nhận thông báo JD trong app');
+  await new Promise((r) => setTimeout(r, 200));
+  const mails = (await admin0('GET', '/users/outbox')).body;
+  ok(mails.some((m) => m.to_email === 'minh.tran@northwind.vn' && m.subject.includes('Data Engineer')), 'và nhận email JD chờ duyệt');
+  const other = client();
+  await other('POST', '/auth/login', { username: 'tp.nam', password: 'Tp@12345' });
+  ok((await other('POST', `/recruitment/${created.body.id}/approve`)).status === 404, 'trưởng phòng khác không thấy/duyệt được');
+  ok((await tp('POST', `/recruitment/${created.body.id}/approve`)).body.status === 'recruiting', 'trưởng phòng duyệt JD → đang tuyển');
+
+  // Candidates: HR uploads a PDF CV.
+  const cvForm = () => {
+    const f = new FormData();
+    f.append('files', new Blob([tinyPdf(['Tran Van Binh', 'Email: binh.tran@example.com', 'Phone: 0912 345 678', 'SKILLS', 'Python, SQL'])]), 'cv.pdf');
+    return f;
+  };
+  const session = async (username, password) => (await fetch(base + '/auth/login', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password }),
+  })).headers.get('set-cookie').split(';')[0];
+  const cvUrl = `${base}/recruitment/${created.body.id}/candidates`;
+  const send = async (cookie) => { const res = await fetch(cvUrl, { method: 'POST', headers: { cookie }, body: cvForm() }); return { status: res.status, body: await res.json() }; };
+  const hrCookie = await session('hr.lan', 'Hr@12345');
+  const cv = (await send(hrCookie)).body;
+  const c = cv.candidates?.[0];
+  ok(cv.added === 1 && c.fullName === 'Tran Van Binh' && c.email === 'binh.tran@example.com' && c.phone === '0912345678' && c.skills === 'Python, SQL', 'HR tải CV PDF, đọc được thông tin ứng viên');
+  ok(c.dob === null && c.address === null, 'thông tin CV không có thì để trống');
+  ok((await send(hrCookie)).body.skipped === 1, 'CV trùng bị bỏ qua');
+  ok((await send(await session('tp.minh', 'Tp@12345'))).status === 403 && (await tp('GET', `/recruitment/${created.body.id}/candidates`)).status === 403, 'trưởng phòng không xem/tải được ứng viên');
+
+  // Attendance import + lock.
+  const period = (await hr('GET', '/attendance')).body.period;
+  const rows = [
+    { code: '11001', date: `${period}-02`, in: 8 * 60, out: 19 * 60 },
+    { code: '11001', date: `${period}-03`, in: 8 * 60, out: null },
+    { code: 'NV-9999', date: `${period}-02`, in: 480, out: 1020 },
+  ];
+  const dry = (await hr('POST', '/attendance/import', { period, rows, dryRun: true })).body;
+  ok(dry.saved === false && dry.exceptions === 1 && dry.unknownCount === 1, 'kiểm tra import: 1 ngoại lệ, 1 mã lạ');
+  await hr('POST', '/attendance/import', { period, rows });
+  const att = (await hr('GET', '/attendance')).body.rows.find((r) => r.code === '11001');
+  ok(att.workDays === 1 && att.otHours === 2 && att.exceptions === 1, 'tổng hợp công: 1 ngày, OT 2h');
+  // Monthly template: 2 sheets = 2 months in one request.
+  const prev = (await hr('GET', '/attendance/periods')).body.map((p) => p.period).find((p) => p < period);
+  const unlockPrev = await hr('POST', '/attendance/lock', { period: prev, locked: false });
+  const days = Array.from({ length: 31 }, (_, i) => (i < 20 ? 'X' : i < 22 ? 'P' : i === 22 ? 'X/2' : i === 23 ? 'ZZ' : ''));
+  const monthly = await hr('POST', '/attendance/import-monthly', { sheets: [
+    { name: 'T-prev', period: prev, rows: [{ code: '11002', days, ot: 4 }] },
+    { name: 'T-cur', period, rows: [{ code: '11002', days }, { code: '99999', days }] },
+  ] });
+  const sh = monthly.body.sheets;
+  ok(unlockPrev.status === 200 && sh.length === 2 && sh[1].unknownCount === 1 && sh[0].exceptions === 1, 'import file mẫu tháng: 2 sheet, mã lạ và ký hiệu lạ được báo');
+  const a2 = (await hr('GET', `/attendance?period=${prev}`)).body.rows.find((r) => r.code === '11002');
+  ok(a2.workDays === 20.5 && a2.leaveDays === 2 && a2.paidDays === 22.5 && a2.otHours === 4, 'tính công: 20,5 công + 2 phép, OT 4h');
+  await hr('POST', '/attendance/lock', { period, locked: true });
+  ok((await hr('POST', '/attendance/import', { period, rows })).status === 409, 'kỳ đã khóa → không import được');
+
+  // Payroll: import fixed structure + monthly bonus with "Data SCA" columns, then check the numbers.
+  const imp = await hr('POST', '/payroll/import', { period, rows: [{ code: '11003',
+    fixed: { lcb: 20_000_000, hscv: 5_000_000, meal: 730_000, fuel: 1_000_000, travel: 0, phone: 500_000, housing: 0, otherAllowance: 0,
+      insuranceSalary: 20_000_000, insuranceStatus: 'Y', taxMethod: 'Lũy Tiến', dependents: 1, unionMember: 0 },
+    monthly: { workDaysOverride: 20, bonusSales: 3_000_000, otTaxableHours: 0, otNonTaxHours: 0 } }] });
+  ok(imp.body.fixedRows === 1 && imp.body.monthlyRows === 1, 'import file lương: cập nhật lương cố định + khoản tháng');
+  const pay = (await hr('GET', '/payroll')).body;
+  const s = pay.rows.find((r) => r.code === '11003').slip;
+  const std = pay.standardDays, k = 20 / std;
+  const gross = Math.round(20e6 * k) + Math.round(5e6 * k) + Math.round(730e3 * k) + Math.round(1e6 * k) + Math.round(500e3 * k) + 3e6;
+  ok(s.grossIncome === gross, `tổng thu nhập theo công 20/${std} đúng (${gross})`);
+  ok(s.employeeInsurance === 2_100_000 && s.company.kpcd === 400_000, 'BH NLĐ 10,5% và KPCĐ 2% trên 20tr');
+  ok((await hr('POST', '/payroll/send', { period, department: 'Kế toán' })).body.sent > 0, 'gửi phiếu lương theo phòng ban');
+  const two = (await hr('GET', `/payroll?period=${period}`)).body.rows.slice(0, 2).map((r) => r.employeeId);
+  ok((await hr('POST', '/payroll/send', { period, employeeIds: two })).body.sent === 2, 'gửi phiếu lương cho đúng người được chọn');
+  ok((await hr('POST', '/payroll/send', { period, employeeIds: [] })).status === 400, 'không chọn ai thì không gửi');
+  ok((await hr('GET', `/payroll/slip/${two[0]}?period=${period}`)).body.html.includes('PHIẾU LƯƠNG'), 'xem trước phiếu lương');
+
+  // Training.
+  const prog = await hr('POST', '/training', { course: 'Excel nâng cao', fromMonth: 3, toMonth: 4, participants: [{ code: 'NV-0002' }] });
+  ok(prog.status === 201 && prog.body.participants === 1, 'thêm chương trình đào tạo kèm học viên');
+  ok((await hr('PATCH', `/training/${prog.body.id}`, { fromMonth: 6, toMonth: 7 })).body.fromMonth === 6, 'dời lịch đào tạo');
+
+  // Admin accounts.
+  const admin = client();
+  await admin('POST', '/auth/login', { username: 'admin', password: 'Admin@123' });
+  const u = await admin('POST', '/users', { username: 'tp.mai', fullName: 'Mai', role: 'manager', department: 'Marketing', password: 'Matkhau@1' });
+  ok(u.status === 201, 'admin tạo tài khoản trưởng phòng');
+  ok((await admin('PATCH', `/users/${u.body.id}`, { active: false })).body.active === false, 'admin khóa tài khoản');
+  const locked = client();
+  ok((await locked('POST', '/auth/login', { username: 'tp.mai', password: 'Matkhau@1' })).status === 401, 'tài khoản bị khóa không đăng nhập được');
+
+  console.log(`\n${passed} kiểm tra đều đạt.`);
+} catch (e) {
+  console.error('\n✗ THẤT BẠI:', e.message);
+  process.exitCode = 1;
+} finally {
+  srv.kill();
+  setTimeout(() => fs.rmSync(dir, { recursive: true, force: true }), 300);
+}
