@@ -1,4 +1,4 @@
-// Demo company "Northwind" (103 people incl. leavers, 8 departments), shaped like "Data SCA":
+// Demo company "Renova" (103 people incl. leavers, 8 departments), shaped like "Data SCA":
 // Miền MNA/MBA, cấp bậc, vị trí (PG/PB, Staff, Sup, Mgr …), LCB + HSCV + 6 khoản phụ cấp, BHXH, thuế.
 // Runs automatically when the database has no users. `npm run seed` wipes and re-seeds.
 import fs from 'node:fs';
@@ -10,14 +10,14 @@ import { currentPeriod, isoDate } from './util.js';
 import { computePeriod } from './routes/payroll.js';
 
 export const DEMO_ACCOUNTS = [
-  { username: 'admin', password: 'Admin@123', fullName: 'Quản trị HR', email: 'admin@northwind.vn', role: 'admin', department: 'Nhân sự' },
-  { username: 'hr.lan', password: 'Hr@12345', fullName: 'Lê Thu Lan', email: 'lan.le@northwind.vn', role: 'hr', department: 'Nhân sự' },
-  { username: 'tp.minh', password: 'Tp@12345', fullName: 'Trần Minh', email: 'minh.tran@northwind.vn', role: 'manager', department: 'Kỹ thuật' },
-  { username: 'tp.nam', password: 'Tp@12345', fullName: 'Võ Nam', email: 'nam.vo@northwind.vn', role: 'manager', department: 'Kinh doanh' },
-  { username: 'tp.hoa', password: 'Tp@12345', fullName: 'Lê Hoa', email: 'hoa.le@northwind.vn', role: 'manager', department: 'Kế toán' },
-  { username: 'tp.khoa', password: 'Tp@12345', fullName: 'Đặng Khoa', email: 'khoa.dang@northwind.vn', role: 'manager', department: 'Kho vận' },
-  { username: 'tp.vy', password: 'Tp@12345', fullName: 'Phạm Vy', email: 'vy.pham@northwind.vn', role: 'manager', department: 'Marketing' },
-  { username: 'tp.son', password: 'Tp@12345', fullName: 'Bùi Sơn', email: 'son.bui@northwind.vn', role: 'manager', department: 'Chăm sóc khách hàng' },
+  { username: 'admin', password: 'Admin@123', fullName: 'Quản trị HR', email: 'admin@renova.vn', role: 'admin', department: 'Nhân sự' },
+  { username: 'hr.lan', password: 'Hr@12345', fullName: 'Lê Thu Lan', email: 'lan.le@renova.vn', role: 'hr', department: 'Nhân sự' },
+  { username: 'tp.minh', password: 'Tp@12345', fullName: 'Trần Minh', email: 'minh.tran@renova.vn', role: 'manager', department: 'Kỹ thuật' },
+  { username: 'tp.nam', password: 'Tp@12345', fullName: 'Võ Nam', email: 'nam.vo@renova.vn', role: 'manager', department: 'Kinh doanh' },
+  { username: 'tp.hoa', password: 'Tp@12345', fullName: 'Lê Hoa', email: 'hoa.le@renova.vn', role: 'manager', department: 'Kế toán' },
+  { username: 'tp.khoa', password: 'Tp@12345', fullName: 'Đặng Khoa', email: 'khoa.dang@renova.vn', role: 'manager', department: 'Kho vận' },
+  { username: 'tp.vy', password: 'Tp@12345', fullName: 'Phạm Vy', email: 'vy.pham@renova.vn', role: 'manager', department: 'Marketing' },
+  { username: 'tp.son', password: 'Tp@12345', fullName: 'Bùi Sơn', email: 'son.bui@renova.vn', role: 'manager', department: 'Chăm sóc khách hàng' },
 ];
 
 // [department, [[level, count, title], …]]
@@ -92,9 +92,9 @@ export function seed() {
           // Department managers are the same people as the manager accounts.
           const mgrAcc = level === 'Mgr' && managersByDept[dept];
           if (mgrAcc) { name = mgrAcc.fullName; email = mgrAcc.email; }
-          if (level === 'Mgr' && dept === 'Nhân sự') { name = 'Lê Thu Lan'; email = 'lan.le@northwind.vn'; }
+          if (level === 'Mgr' && dept === 'Nhân sự') { name = 'Lê Thu Lan'; email = 'lan.le@renova.vn'; }
           const code = String(seq++);
-          email ??= `${strip(name.split(' ').slice(-1)[0])}.${strip(name.split(' ')[0])}${code.slice(-3)}@northwind.vn`;
+          email ??= `${strip(name.split(' ').slice(-1)[0])}.${strip(name.split(' ')[0])}${code.slice(-3)}@renova.vn`;
           if (dept === 'Nhân sự' && local.hrEmail) email = local.hrEmail;
           const [grade, lcbR, hscvR, al] = PAY[level];
           const years = level === 'Intern' || level === 'CTV' ? 0 : Math.floor(rand() * (level === 'PG/PB' ? 3 : 9));

@@ -45,6 +45,12 @@ button { font-family: inherit; }
 .nav { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; flex: 1; }
 .ni { position: relative; width: 80px; padding: 9px 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 10px; letter-spacing: .8px; text-transform: uppercase; cursor: pointer; color: var(--muted); text-decoration: none; text-align: center; }
 .ni:hover { color: var(--ink); }
+.ni-icon { position: relative; transition: transform .18s ease; }
+.ni-icon .tint { fill: currentColor; fill-opacity: .14; }
+.ni:hover .ni-icon { transform: translateY(-2px); }
+.ni.on .ni-icon { color: var(--sage); }
+.ni.on .ni-icon .tint { fill-opacity: .3; }
+@media (prefers-reduced-motion: reduce) { .ni-icon { transition: none; } .ni:hover .ni-icon { transform: none; } }
 .ni b { font-size: 20px; font-weight: 400; position: relative; }
 .ni span { position: relative; }
 .ni.on { color: var(--ink); }
@@ -66,10 +72,12 @@ button { font-family: inherit; }
 .dash { gap: clamp(12px, 2vh, 20px); }
 .dash h1 { font-size: clamp(32px, 4.2vh, 42px); }
 .dash .hero { padding: clamp(16px, 2.2vh, 22px); }
-.dash .hero .arch { height: clamp(110px, 15vh, 170px) !important; width: clamp(100px, 13vh, 150px) !important; }
+.dash .hero .hero-art { height: clamp(130px, 19vh, 200px); width: auto; flex: none; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .22)); }
 .dash .card { padding: clamp(12px, 1.8vh, 18px); }
 .dash .cal i { height: clamp(24px, 3.2vh, 30px); }
 .dash .main-row { flex: 1; min-height: 0; }
+.dash .side-art { width: 32%; max-width: 440px; min-height: 0; align-self: flex-end; object-fit: contain; object-position: bottom; filter: drop-shadow(0 10px 12px rgba(60, 50, 30, .18)); }
+@media (max-width: 1250px) { .dash .side-art { display: none; } }
 .dash .todo { padding-bottom: clamp(6px, 1vh, 10px); }
 
 .top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; letter-spacing: 2px; color: var(--terra); text-transform: uppercase; gap: 12px; }

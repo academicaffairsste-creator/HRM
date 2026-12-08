@@ -53,7 +53,7 @@ export function payslipHtml(row, now = new Date()) {
 
 <table width="100%" cellpadding="0" cellspacing="0"><tr>
 <td width="46" valign="middle"><div style="width:40px;height:40px;background:#000;"></div></td>
-<td valign="middle" style="padding-left:6px;"><div style="font-size:17px;font-weight:bold;color:#111;">NORTHWIND COMPANY</div><div style="font-size:9px;letter-spacing:2px;color:#999;">PHÒNG NHÂN SỰ</div></td>
+<td valign="middle" style="padding-left:6px;"><div style="font-size:17px;font-weight:bold;color:#111;">RENOVA COMPANY</div><div style="font-size:9px;letter-spacing:2px;color:#999;">PHÒNG NHÂN SỰ</div></td>
 <td align="right" valign="middle"><div style="font-size:30px;font-weight:bold;color:#111;">PHIẾU LƯƠNG</div><div style="font-size:12px;font-weight:bold;color:#222;">NGÀY LẬP: ${day(now)}</div></td>
 </tr></table>
 
@@ -89,7 +89,7 @@ ${totalLine('THỰC LÃNH', money(s.takeHome))}
 <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:40px;"><tr>
 <td width="32%" valign="top" style="border-right:1px solid #ddd;padding-right:14px;"><div style="${LABEL}">Thông tin thanh toán</div><div style="${SMALL}margin-top:8px;">Chủ TK: ${esc(row.name)}<br>Tài khoản: ${esc(row.bankAccount || 'Chưa cập nhật')}</div></td>
 <td valign="top" style="padding:0 18px;"><div style="${LABEL}">Lưu ý</div><div style="${SMALL}margin-top:8px;">Phiếu lương là thông tin bảo mật, vui lòng không chia sẻ. Phản hồi sai sót trong vòng 3 ngày làm việc.</div></td>
-<td width="26%" valign="top" align="center"><div style="font-size:12px;font-weight:bold;color:#222;">PHÒNG NHÂN SỰ</div><div style="font-size:12px;color:#999;margin-top:44px;border-top:1px solid #ddd;padding-top:6px;">Northwind Company</div></td>
+<td width="26%" valign="top" align="center"><div style="font-size:12px;font-weight:bold;color:#222;">PHÒNG NHÂN SỰ</div><div style="font-size:12px;color:#999;margin-top:44px;border-top:1px solid #ddd;padding-top:6px;">Renova Company</div></td>
 </tr></table>
 
 <div style="margin-top:44px;"><div style="${LABEL}">Cần giải đáp?</div><div style="${SMALL}">Trả lời email này hoặc liên hệ Phòng Nhân sự.</div></div>

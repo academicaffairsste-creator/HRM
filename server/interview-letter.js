@@ -17,16 +17,16 @@ function content({ name, position, department, time, place, note, sender, contac
 <h1 style="margin:0 0 22px;text-align:center;font-size:32px;line-height:1.2;color:${BLUE};">Thư Mời Phỏng Vấn<br><span style="font-size:20px;">Vị trí ${esc(position)}</span></h1>
 <div style="border-top:1.5px solid #222;margin:0 0 28px;"></div>
 <p style="${P}font-weight:bold;">Thân gửi ${esc(name || 'Anh/Chị')},</p>
-<p style="${P}">Cảm ơn Anh/Chị đã quan tâm và ứng tuyển vị trí <b>${esc(position)}</b> tại <b>Northwind Company</b>. Hồ sơ của Anh/Chị đã được phòng ${esc(department)} xét duyệt, và chúng tôi trân trọng mời Anh/Chị tham gia buổi phỏng vấn.</p>
+<p style="${P}">Cảm ơn Anh/Chị đã quan tâm và ứng tuyển vị trí <b>${esc(position)}</b> tại <b>Renova Company</b>. Hồ sơ của Anh/Chị đã được phòng ${esc(department)} xét duyệt, và chúng tôi trân trọng mời Anh/Chị tham gia buổi phỏng vấn.</p>
 <table cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 18px;background:#f4f6fb;border-left:4px solid ${BLUE};"><tr><td style="padding:14px 18px;font-size:14px;line-height:1.9;color:#333;">
 <b>Thời gian:</b> ${esc(interviewTime(time))}<br><b>Địa điểm / Link:</b> ${esc(place)}${note ? `<br><b>Lưu ý:</b> ${esc(note)}` : ''}</td></tr></table>
 <p style="${P}">Anh/Chị vui lòng có mặt trước giờ hẹn 10 phút và mang theo CV. Nếu cần đổi lịch, xin liên hệ ${contact ? `<b>${esc(contact)}</b> hoặc ` : ''}trả lời email này trước buổi phỏng vấn.</p>
 <p style="${P}">Chúng tôi rất mong được gặp Anh/Chị.</p>
 <p style="${P}margin-bottom:34px;">Trân trọng,</p>
 <div style="font-size:20px;font-weight:bold;color:${BLUE};">${esc(sender)}</div>
-<div style="font-size:13px;color:#555;margin-top:4px;">Phòng Nhân sự · Northwind Company${contact ? ` · ${esc(contact)}` : ''}</div>
+<div style="font-size:13px;color:#555;margin-top:4px;">Phòng Nhân sự · Renova Company${contact ? ` · ${esc(contact)}` : ''}</div>
 <div style="border-top:1.5px solid #222;margin:30px 0 18px;"></div>
-<div style="text-align:right;font-size:24px;font-weight:bold;color:#111;">north<span style="color:${BLUE};">wind</span></div>`;
+<div style="text-align:right;font-size:24px;font-weight:bold;color:#111;">re<span style="color:${BLUE};">nova</span></div>`;
 }
 
 export function interviewEmail(data) {

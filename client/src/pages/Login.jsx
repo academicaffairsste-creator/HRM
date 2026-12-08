@@ -32,7 +32,7 @@ export default function Login() {
         transition={{ duration: 0.6, ease: EASE }}>
         <div className="login-art">
           <div className="arch-deco" />
-          <div className="sub" style={{ color: '#e9e3cf', position: 'relative' }}>Northwind ✦ HR</div>
+          <div className="sub" style={{ color: '#e9e3cf', position: 'relative' }}>Renova ✦ HR</div>
           <div style={{ position: 'relative' }}>
             <div className="big">HR</div>
             <div style={{ marginTop: 12, lineHeight: 1.6, color: '#d6dccb' }}>Một nơi cho mọi tác vụ HR,<br />từ tuyển người đến trả lương.</div>

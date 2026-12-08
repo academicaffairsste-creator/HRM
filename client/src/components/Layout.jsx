@@ -1,3 +1,4 @@
+import NavIcon from './NavIcon.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
@@ -46,18 +47,18 @@ export default function Layout() {
               {({ isActive }) => (
                 <>
                   {isActive && <motion.div layoutId="nav-pill" className="pill" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
-                  <b>{m.icon}</b><span>{m.label}</span>
+                  <NavIcon name={m.key} /><span>{m.label}</span>
                 </>
               )}
             </NavLink>
           ))}
         </nav>
-        <div className="ic bg-terra" title="Northwind HR">☼</div>
+        <div className="ic bg-terra" title="Renova HR">☼</div>
       </aside>
 
       <main className="mn" ref={main}>
         <div className="top">
-          <span>HR · Northwind ✦</span>
+          <span>HR · Renova ✦</span>
           <div className="row" style={{ gap: 14 }}>
             <span className="date">{longDate()}</span>
             <Bell />

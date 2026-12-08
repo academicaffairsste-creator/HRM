@@ -77,7 +77,7 @@ try {
   ok(bell.unread > 0 && bell.items[0].title.includes('Data Engineer'), 'trưởng phòng nhận thông báo JD trong app');
   await new Promise((r) => setTimeout(r, 200));
   const mails = (await admin0('GET', '/users/outbox')).body;
-  ok(mails.some((m) => m.to_email === 'minh.tran@northwind.vn' && m.subject.includes('Data Engineer')), 'và nhận email JD chờ duyệt');
+  ok(mails.some((m) => m.to_email === 'minh.tran@renova.vn' && m.subject.includes('Data Engineer')), 'và nhận email JD chờ duyệt');
   const other = client();
   await other('POST', '/auth/login', { username: 'tp.nam', password: 'Tp@12345' });
   ok((await other('POST', `/recruitment/${created.body.id}/approve`)).status === 404, 'trưởng phòng khác không thấy/duyệt được');

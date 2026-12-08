@@ -244,7 +244,7 @@ function suggest(req) {
   const tasks = bullets(req.jobDescription);
   const needs = bullets(req.candidateProfile);
   const description = [
-    `Northwind tuyển ${req.quantity > 1 ? `${req.quantity} ` : ''}${req.position} cho phòng ${req.department}.${req.reason ? ` ${cap(req.reason.replace(/\.$/, ''))}.` : ''}`,
+    `Renova tuyển ${req.quantity > 1 ? `${req.quantity} ` : ''}${req.position} cho phòng ${req.department}.${req.reason ? ` ${cap(req.reason.replace(/\.$/, ''))}.` : ''}`,
     '',
     'Công việc chính:',
     ...(tasks.length ? tasks : ['Thực hiện các công việc theo phân công của trưởng phòng']).map((t) => `• ${cap(t)}`),
@@ -259,7 +259,7 @@ function suggest(req) {
     '• Thưởng tháng 13, thưởng hiệu suất theo kết quả công việc',
     '• Đóng BHXH, BHYT, BHTN đầy đủ theo lương; bảo hiểm sức khỏe',
     '• 12 ngày phép/năm, du lịch công ty, đào tạo nội bộ và bên ngoài',
-    `• Làm việc tại văn phòng Northwind${req.neededBy ? `; dự kiến nhận việc trước ${vnDate(req.neededBy)}` : ''}`,
+    `• Làm việc tại văn phòng Renova${req.neededBy ? `; dự kiến nhận việc trước ${vnDate(req.neededBy)}` : ''}`,
   ].join('\n');
   return { description, requirements, benefits };
 }

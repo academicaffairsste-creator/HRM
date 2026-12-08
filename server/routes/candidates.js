@@ -152,8 +152,8 @@ export default function candidateRoutes(r, { load, expect, notifyHR, assertRevie
     if (!c.email) throw bad('Ứng viên chưa có email. Bấm “Sửa” để bổ sung');
     tx(() => {
       run("UPDATE dim_candidate SET stage = 'invited', interview_at = ?, interview_place = ?, invited_at = datetime('now') WHERE id = ?", time, place, c.id);
-      sendMail({ kind: 'interview', to: c.email, by: req.user.id, subject: `Thư mời phỏng vấn vị trí ${x.position} – Northwind Company`,
-        body: `Thân gửi ${c.full_name ?? 'Anh/Chị'},\n\nNorthwind trân trọng mời Anh/Chị phỏng vấn vị trí ${x.position}.\nThời gian: ${interviewTime(time)}\nĐịa điểm / Link: ${place}\n\nTrân trọng,\n${data.sender}`,
+      sendMail({ kind: 'interview', to: c.email, by: req.user.id, subject: `Thư mời phỏng vấn vị trí ${x.position} – Renova Company`,
+        body: `Thân gửi ${c.full_name ?? 'Anh/Chị'},\n\nRenova trân trọng mời Anh/Chị phỏng vấn vị trí ${x.position}.\nThời gian: ${interviewTime(time)}\nĐịa điểm / Link: ${place}\n\nTrân trọng,\n${data.sender}`,
         html: interviewEmail(data), attachHtml: interviewPage(data), attachName: 'thu-moi-phong-van.pdf' });
     });
     res.json(board(x, req.user));

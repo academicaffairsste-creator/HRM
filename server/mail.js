@@ -2,7 +2,7 @@
 // this module sends it over SMTP when SMTP_HOST is set, otherwise marks it 'logged'.
 //
 //   SMTP_HOST, SMTP_PORT (587), SMTP_SECURE (true for 465), SMTP_USER, SMTP_PASS,
-//   MAIL_FROM ("HR Northwind <hr@northwind.vn>")
+//   MAIL_FROM ("HR Renova <hr@renova.vn>")
 import nodemailer from 'nodemailer';
 import { htmlToPdf } from './pdf.js';
 import { get, run, setMailDeliverer } from './db.js';
@@ -23,7 +23,7 @@ async function deliver(id) {
   const m = get('SELECT * FROM outbox WHERE id = ?', id);
   if (!m) return;
   // Địa chỉ của dữ liệu mẫu không bao giờ được gửi thật (tên miền có thể thuộc người khác).
-  if (!transport || /@northwind\.vn$/i.test(m.to_email)) {
+  if (!transport || /@renova\.vn$/i.test(m.to_email)) {
     run("UPDATE outbox SET status = 'logged' WHERE id = ?", id);
     return;
   }

@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { api } from '../lib/api.js';
+import plantPot from '../assets/plant-pot.webp';
+import plantTrio from '../assets/plant-trio.webp';
 import { EASE, Loading, Rise, Stagger, useLoad } from '../components/ui.jsx';
 
 const SHORTCUTS = [
@@ -37,9 +39,7 @@ export default function Dashboard() {
               {payroll.ready}/{payroll.total} nhân viên đã chốt công{payroll.sent ? ` · ${payroll.sent} phiếu lương đã gửi` : ''}
             </div>
           </div>
-          <div className="ph arch" style={{ width: 150, height: 170, background: 'var(--sage-mid)', borderColor: '#cfd5c3', color: '#e9e3cf' }}>
-            <span style={{ font: '600 54px var(--serif)' }}>{calendar.month}</span>
-          </div>
+          <img className="hero-art" src={plantPot} alt="" />
         </div>
       </div>
 
@@ -70,6 +70,7 @@ export default function Dashboard() {
             ))}
           </Stagger>
         </div>
+        <img className="side-art" src={plantTrio} alt="" />
       </div>
 
       <div className="row wrap" style={{ gap: 12, marginTop: 'auto' }}>

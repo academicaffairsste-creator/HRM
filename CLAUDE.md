@@ -15,7 +15,7 @@ npm run check    # smoke test end-to-end trên DB tạm (56 kiểm tra, gồm ph
 npm run seed     # XÓA toàn bộ dữ liệu và tạo lại dữ liệu mẫu
 ```
 
-Lần chạy đầu tự tạo `data/hrm.db` và dữ liệu mẫu: công ty Northwind 103 người (96 đang làm), 8 phòng ban, 3 tháng chấm công và lương. Tài khoản demo:
+Lần chạy đầu tự tạo `data/hrm.db` và dữ liệu mẫu: công ty Renova 103 người (96 đang làm), 8 phòng ban, 3 tháng chấm công và lương. Tài khoản demo:
 
 | Tài khoản | Mật khẩu | Vai trò |
 |---|---|---|
@@ -59,7 +59,7 @@ data/               DB + file upload (gitignored)
 - **Trưởng phòng (`manager`) chỉ vào Tuyển dụng, và chỉ thấy phòng của mình.** Trong `routes/recruitment.js`, mọi truy vấn phải lọc theo `department`/`requester_id` cho manager, và manager luôn tạo yêu cầu cho chính phòng mình (server ép giá trị này). Thêm tính năng cho manager thì thêm kiểm tra vào `npm run check`.
 - Luồng tuyển dụng có trạng thái cố định: `draft → submitted → jd_draft → jd_pending → recruiting → closed` (+ `jd_rejected`). Sơ đồ ở đầu `routes/recruitment.js`; đổi luồng thì sửa cả CHECK constraint trong `db.js`.
 - **Ứng viên** (`server/routes/candidates.js`): HR quản lý; trưởng phòng chỉ xem/duyệt CV của phòng mình đã được HR gửi. Giai đoạn `new → sent → approved|rejected → invited`. Sàng lọc ở `server/screening.js`, thư mời ở `server/interview-letter.js`. CV PDF được đọc ở server (`server/cv-parser.js`) và lưu vào bảng `dim_candidate`; thiếu thông tin thì để NULL, không suy đoán. PDF scan chưa đọc được (không có OCR).
-- **Phiếu lương**: mẫu HTML ở `server/payslip-html.js`, PDF đính kèm tạo bằng Edge/Chrome (`server/pdf.js`). Địa chỉ mẫu `@northwind.vn` không bao giờ gửi thật.
+- **Phiếu lương**: mẫu HTML ở `server/payslip-html.js`, PDF đính kèm tạo bằng Edge/Chrome (`server/pdf.js`). Địa chỉ mẫu `@renova.vn` không bao giờ gửi thật.
 - Lỗi trả về cho người dùng: `throw bad('…')` / `forbidden()` / `notFound()` / `conflict()` từ `util.js`, thông điệp tiếng Việt.
 - Tiền lưu bằng VND (số nguyên) trong DB; client hiển thị "14,5 tr" bằng `million()`.
 - **Lương** = lương cố định trong hồ sơ (LCB, HSCV, 6 phụ cấp, lương đóng BH, BHXH Y/N/TS, thuế lũy tiến/10%, NPT) × công/công chuẩn + khoản biến động tháng (`payroll_inputs`: thưởng, OT, điều chỉnh…). Mọi phép tính nằm trong `server/payroll-rules.js`; tên cột Excel ↔ trường nằm ở `client/src/lib/payrollSheet.js` (`COLUMNS`). Mốc luật (giảm trừ, biểu thuế, lương cơ sở, lương tối thiểu vùng) nằm trong `RULE_SETS` theo kỳ: thêm mốc mới chứ không sửa mốc cũ.

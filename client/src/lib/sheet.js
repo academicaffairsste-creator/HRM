@@ -135,7 +135,7 @@ export const TEMPLATES = {
   ]),
   participants: () => downloadTemplate('mau_hoc_vien.xlsx', [
     ['Mã NV', 'Họ tên', 'Phòng', 'Email'],
-    ['11001', 'Nguyễn Văn An', 'Kế toán', 'an.nguyen@northwind.vn'],
+    ['11001', 'Nguyễn Văn An', 'Kế toán', 'an.nguyen@renova.vn'],
   ]),
   vendor: () => downloadTemplate('mau_vendor.xlsx', [
     ['Tên đơn vị', 'Đầu mối liên hệ', 'Điện thoại', 'Báo giá'],
