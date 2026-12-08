@@ -6,6 +6,18 @@ import ThemeToggle from '../components/ThemeToggle.jsx';
 import { homePath } from '../lib/modules.js';
 import { EASE, Rise, Stagger } from '../components/ui.jsx';
 
+// Tài khoản mẫu để chạy thử. XÓA danh sách này trước khi cho người thật dùng.
+const DEMO = [
+  ['admin', 'Admin@123', 'Quản trị HR'],
+  ['hr.lan', 'Hr@12345', 'Nhân sự'],
+  ['tp.minh', 'Tp@12345', 'TP Kỹ thuật'],
+  ['tp.nam', 'Tp@12345', 'TP Kinh doanh'],
+  ['tp.hoa', 'Tp@12345', 'TP Kế toán'],
+  ['tp.khoa', 'Tp@12345', 'TP Kho vận'],
+  ['tp.vy', 'Tp@12345', 'TP Marketing'],
+  ['tp.son', 'Tp@12345', 'TP CSKH'],
+];
+
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -51,6 +63,16 @@ export default function Login() {
           {err && <motion.div className="err-text" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: [0, -6, 6, -3, 0] }} transition={{ duration: 0.4 }}>{err}</motion.div>}
           <Rise><button className="btn" style={{ width: '100%', padding: 13 }} disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button></Rise>
           <Rise className="muted">Tài khoản do quản trị HR cấp. Quên mật khẩu? Liên hệ phòng Nhân sự.</Rise>
+          <Rise className="demo">
+            <div className="fl">Tài khoản chạy thử · bấm để điền</div>
+            <div className="demo-list">
+              {DEMO.map(([username, password, role]) => (
+                <button key={username} type="button" onClick={() => { setF({ username, password }); setErr(''); }}>
+                  <span><b>{username}</b> / {password}</span><small>{role}</small>
+                </button>
+              ))}
+            </div>
+          </Rise>
         </Stagger>
       </motion.div>
     </div>
