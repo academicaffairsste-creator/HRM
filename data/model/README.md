@@ -158,7 +158,9 @@ Mỗi lần đổi trạng thái đều tạo `notifications` (và email qua `ou
 
 ### 2.8b `dim_candidate`: ứng viên đọc từ CV
 
-Mỗi dòng là một CV PDF của một vị trí đang tuyển (`request_id` → `recruitment_requests`, xóa yêu cầu thì xóa theo). Cột thông tin: `full_name, email, phone, dob, gender, address, linkedin, position, years_experience, education, experience, skills, languages, certificates` (đều cho phép NULL). Cột file: `file_name, stored_name, file_hash` (duy nhất theo yêu cầu, chặn CV trùng), `parse_note, uploaded_by, created_at`. Chỉ HR truy cập.
+Mỗi dòng là một CV PDF của một vị trí đang tuyển (`request_id` → `recruitment_requests`, xóa yêu cầu thì xóa theo). Cột thông tin: `full_name, email, phone, dob, gender, address, linkedin, position, years_experience, education, experience, skills, languages, certificates` (đều cho phép NULL). Cột file: `file_name, stored_name, file_hash` (duy nhất theo yêu cầu, chặn CV trùng), `parse_note, uploaded_by, created_at`. HR quản lý; trưởng phòng chỉ thấy CV đã được gửi cho phòng mình.
+
+Cột quy trình: `stage` (`new → sent → approved | rejected → invited`), `priority` (1–3, NULL = tự động), `review_note, interview_at, interview_place, invited_at, cv_text`. Từ khóa sàng lọc nằm ở `recruitment_requests.screen_keywords`.
 
 ### 2.9 `training_programs`, `training_participants`
 

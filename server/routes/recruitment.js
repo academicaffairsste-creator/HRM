@@ -7,12 +7,8 @@
 //
 // A manager only ever sees and acts on requests of their own department.
 import { Router } from 'express';
-import multer from 'multer';
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { all, get, run, notify, UPLOAD_DIR } from '../db.js';
-import { parseCv, pdfText } from '../cv-parser.js';
+import { all, get, run, notify } from '../db.js';
+import candidateRoutes from './candidates.js';
 import { isHR } from '../auth.js';
 import { bad, forbidden, notFound, conflict, str, num, required } from '../util.js';
 
@@ -24,12 +20,13 @@ const view = (x) => ({
   candidateProfile: x.candidate_profile, status: x.status,
   requesterId: x.requester_id, requesterName: x.requester_name, requesterEmail: x.requester_email,
   jdDescription: x.jd_description, jdRequirements: x.jd_requirements, jdBenefits: x.jd_benefits,
-  candidateCount: x.candidate_count, jdAuthorName: x.jd_author_name, reviewNote: x.review_note, createdAt: x.created_at, updatedAt: x.updated_at,
+  candidateCount: x.candidate_count, sharedCount: x.shared_count, jdAuthorName: x.jd_author_name, reviewNote: x.review_note, createdAt: x.created_at, updatedAt: x.updated_at,
 });
 
 const SELECT = `
   SELECT r.*, u.full_name AS requester_name, u.email AS requester_email, a.full_name AS jd_author_name,
-    (SELECT COUNT(*) FROM dim_candidate c WHERE c.request_id = r.id) AS candidate_count
+    (SELECT COUNT(*) FROM dim_candidate c WHERE c.request_id = r.id) AS candidate_count,
+    (SELECT COUNT(*) FROM dim_candidate c WHERE c.request_id = r.id AND c.stage != 'new') AS shared_count
   FROM recruitment_requests r
   LEFT JOIN users u ON u.id = r.requester_id
   LEFT JOIN users a ON a.id = r.jd_author_id`;
@@ -59,8 +56,8 @@ r.get('/', (req, res) => {
   const rows = isHR(req.user)
     ? all(`${SELECT} WHERE r.status != 'draft' OR r.requester_id = ? ORDER BY r.updated_at DESC`, req.user.id)
     : all(`${SELECT} WHERE r.department = ? OR r.requester_id = ? ORDER BY r.updated_at DESC`, req.user.department ?? '', req.user.id);
-  // Thông tin ứng viên chỉ dành cho HR.
-  res.json(rows.map(view).map((x) => (isHR(req.user) ? x : { ...x, candidateCount: undefined })));
+  // Trưởng phòng chỉ biết số CV đã được gửi cho mình.
+  res.json(rows.map(view).map((x) => (isHR(req.user) ? x : { ...x, candidateCount: x.sharedCount })));
 });
 
 function readRequestBody(b, user) {
@@ -177,83 +174,7 @@ r.post('/:id/close', (req, res) => {
   res.json(reload(x.id));
 });
 
-// ── Ứng viên (chỉ HR) ────────────────────────────────────────────
-const CANDIDATE = {
-  fullName: 'full_name', email: 'email', phone: 'phone', dob: 'dob', gender: 'gender', address: 'address', linkedin: 'linkedin',
-  position: 'position', yearsExperience: 'years_experience', education: 'education', experience: 'experience', skills: 'skills',
-  languages: 'languages', certificates: 'certificates',
-};
-const candidateView = (c) => ({
-  id: c.id, requestId: c.request_id, fileName: c.file_name, parseNote: c.parse_note, createdAt: c.created_at,
-  ...Object.fromEntries(Object.entries(CANDIDATE).map(([k, col]) => [k, c[col]])),
-});
-const candidatesOf = (id) => all('SELECT * FROM dim_candidate WHERE request_id = ? ORDER BY id DESC', id).map(candidateView);
-const hrOnly = (req, _res, next) => next(isHR(req.user) ? undefined : forbidden('Chỉ đội ngũ HR được xem và quản lý ứng viên'));
-function loadCandidate(req) {
-  const c = get('SELECT * FROM dim_candidate WHERE id = ?', Number(req.params.candidateId));
-  if (!c) throw notFound('Không tìm thấy ứng viên');
-  return c;
-}
-
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 30 } }).array('files');
-const readUpload = (req, res, next) => upload(req, res, (err) => next(err
-  ? bad(err.code === 'LIMIT_FILE_SIZE' ? 'Mỗi CV tối đa 10 MB' : 'Tải file thất bại (tối đa 30 file mỗi lần)') : undefined));
-
-r.get('/:id/candidates', hrOnly, (req, res) => res.json(candidatesOf(load(req).id)));
-
-r.post('/:id/candidates', hrOnly, (req, _res, next) => { expect(load(req), 'recruiting'); next(); }, readUpload, async (req, res) => {
-  const x = load(req);
-  const files = req.files ?? [];
-  if (!files.length) throw bad('Chưa chọn file CV');
-  // multer gives latin1 file names; restore UTF-8 so Vietnamese names survive.
-  const nameOf = (f) => Buffer.from(f.originalname, 'latin1').toString('utf8');
-  const notPdf = files.find((f) => f.buffer.subarray(0, 5).toString() !== '%PDF-');
-  if (notPdf) throw bad(`"${nameOf(notPdf)}" không phải file PDF`);
-  let added = 0, skipped = 0;
-  for (const f of files) {
-    const hash = crypto.createHash('sha256').update(f.buffer).digest('hex');
-    if (get('SELECT 1 FROM dim_candidate WHERE request_id = ? AND file_hash = ?', x.id, hash)) { skipped++; continue; }
-    let data = {}, note = null;
-    try {
-      const text = await pdfText(f.buffer);
-      if (text.trim().length < 20) note = 'PDF dạng ảnh, không đọc được chữ';
-      else data = parseCv(text);
-    } catch { note = 'Không đọc được file PDF'; }
-    const stored = crypto.randomUUID() + '.pdf';
-    fs.writeFileSync(path.join(UPLOAD_DIR, stored), f.buffer);
-    const cols = Object.values(CANDIDATE);
-    run(`INSERT INTO dim_candidate(request_id, ${cols.join(', ')}, file_name, stored_name, file_hash, parse_note, uploaded_by)
-         VALUES (${Array(cols.length + 6).fill('?').join(',')})`,
-      x.id, ...cols.map((c) => data[c] ?? null), nameOf(f), stored, hash, note, req.user.id);
-    added++;
-  }
-  res.status(201).json({ added, skipped, candidates: candidatesOf(x.id) });
-});
-
-r.patch('/candidates/:candidateId', hrOnly, (req, res) => {
-  const c = loadCandidate(req);
-  const entries = Object.entries(CANDIDATE).filter(([k]) => req.body?.[k] !== undefined);
-  if (entries.length) {
-    run(`UPDATE dim_candidate SET ${entries.map(([, col]) => `${col} = ?`).join(', ')} WHERE id = ?`,
-      ...entries.map(([k]) => {
-        const v = req.body[k];
-        if (v === '' || v === null) return null;
-        return k === 'yearsExperience' ? num(v) : str(v, 4000);
-      }), c.id);
-  }
-  res.json(candidateView(get('SELECT * FROM dim_candidate WHERE id = ?', c.id)));
-});
-
-r.get('/candidates/:candidateId/file', hrOnly, (req, res) => {
-  const c = loadCandidate(req);
-  res.download(path.join(UPLOAD_DIR, c.stored_name), c.file_name);
-});
-
-r.delete('/candidates/:candidateId', hrOnly, (req, res) => {
-  const c = loadCandidate(req);
-  run('DELETE FROM dim_candidate WHERE id = ?', c.id);
-  fs.rm(path.join(UPLOAD_DIR, c.stored_name), { force: true }, () => {});
-  res.json({ ok: true });
-});
+// ── Ứng viên, sàng lọc, thư mời phỏng vấn ────────────────────────
+candidateRoutes(r, { load, expect, notifyHR, assertReviewer });
 
 export default r;

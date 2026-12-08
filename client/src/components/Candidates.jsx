@@ -1,4 +1,6 @@
-// Ứng viên của một vị trí đang tuyển: kéo thả CV PDF, server đọc và lưu vào dim_candidate. Chỉ HR.
+// Ứng viên của một vị trí.
+// HR: tải CV, sàng lọc theo từ khóa, gửi trưởng phòng, gửi thư mời phỏng vấn.
+// Trưởng phòng: xem các CV được gửi và duyệt.
 import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { vnDate } from '../lib/format.js';
@@ -10,75 +12,236 @@ const FIELDS = [
   ['education', 'Học vấn', 'area'], ['experience', 'Kinh nghiệm làm việc', 'area'], ['skills', 'Kỹ năng', 'area'],
   ['languages', 'Ngoại ngữ', 'area'], ['certificates', 'Chứng chỉ', 'area'],
 ];
+const TIERS = [[1, 'Ưu tiên 1 · phù hợp cao'], [2, 'Ưu tiên 2 · cân nhắc'], [3, 'Ưu tiên 3 · ít phù hợp'], [null, 'Chưa xếp nhóm']];
+const STAGE = { new: ['Chưa gửi', 'n'], sent: ['Chờ trưởng phòng', ''], approved: ['Đã duyệt', 'g'], rejected: ['Không phù hợp', 'n'], invited: ['Đã mời PV', 'g'] };
+const when = (v) => (v ? `${v.slice(11, 16)} ${vnDate(v.slice(0, 10))}` : '');
 
-export default function Candidates({ requestId, closed, onCount }) {
+export default function Candidates({ requestId, closed, isHR, canReview, onCount }) {
   const { data, loading, setData } = useLoad(() => api.get(`/recruitment/${requestId}/candidates`), [requestId]);
+  const [picked, setPicked] = useState(() => new Set());
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [inviting, setInviting] = useState(null);
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState('');
   const toast = useToast();
+  const list = data?.candidates ?? [];
 
-  const update = (list) => { setData(list); onCount?.(list.length); };
+  const apply = (next) => { setData(next); onCount?.(next.candidates.length); };
+  const reload = async () => apply(await api.get(`/recruitment/${requestId}/candidates`));
+  const run = async (fn, msg) => {
+    setBusy(true);
+    try { await fn(); if (msg) toast(msg); return true; }
+    catch (e) { toast(e.message, 'err'); return false; }
+    finally { setBusy(false); }
+  };
 
-  const upload = async (files) => {
+  const upload = (files) => {
     const pdfs = files.filter((f) => /\.pdf$/i.test(f.name));
     if (!pdfs.length) return toast('Chỉ nhận CV dạng PDF', 'err');
-    setBusy(true);
-    try {
+    return run(async () => {
       const form = new FormData();
       pdfs.forEach((f) => form.append('files', f));
       const r = await api.upload(`/recruitment/${requestId}/candidates`, form);
-      update(r.candidates);
+      apply(r);
       toast([`Đã thêm ${r.added} CV`, r.skipped && `bỏ qua ${r.skipped} CV trùng`, pdfs.length < files.length && 'bỏ qua file không phải PDF'].filter(Boolean).join(' · '));
-    } catch (e) { toast(e.message, 'err'); } finally { setBusy(false); }
+    });
   };
 
-  const remove = async () => {
-    try {
-      await api.del(`/recruitment/candidates/${removing.id}`);
-      update(data.filter((c) => c.id !== removing.id));
-      setRemoving(null);
-    } catch (e) { toast(e.message, 'err'); }
-  };
+  // HR chọn CV chưa gửi (hoặc bị loại); trưởng phòng chọn CV chờ duyệt (hoặc đổi quyết định).
+  const selectable = (c) => !closed && (isHR ? ['new', 'rejected'].includes(c.stage) : canReview && c.stage !== 'invited');
+  const chosen = list.filter((c) => picked.has(c.id) && selectable(c));
+  const toggle = (id) => setPicked((cur) => { const next = new Set(cur); next.has(id) ? next.delete(id) : next.add(id); return next; });
+
+  const send = () => run(async () => {
+    apply(await api.post(`/recruitment/${requestId}/candidates/send`, { ids: chosen.map((c) => c.id) }));
+    setPicked(new Set()); setAsking(false);
+  }, 'Đã gửi CV và thông báo cho trưởng phòng');
+  const review = (approve) => run(async () => {
+    apply(await api.post(`/recruitment/${requestId}/candidates/review`, { ids: chosen.map((c) => c.id), approve, note }));
+    setPicked(new Set()); setNote('');
+  }, approve ? 'Đã duyệt, TA được thông báo' : 'Đã phản hồi cho TA');
 
   return (
     <div className="card col">
-      <div className="row between"><h3>Ứng viên ({data?.length ?? '…'})</h3><span className="muted">Ô trống = CV không ghi hoặc không đọc được. Bấm “Sửa” để bổ sung.</span></div>
-      {!closed && (
-        <FileDrop multiple accept=".pdf" onFile={upload} style={{ padding: 22, textAlign: 'center' }}>
-          {busy ? 'Đang đọc CV…' : '⬆ Kéo thả CV (PDF) vào đây hoặc bấm để chọn, được nhiều file'}
+      <div className="row between wrap">
+        <h3>{isHR ? `Ứng viên (${list.length})` : `CV chờ bạn chọn (${list.length})`}</h3>
+        <span className="muted">Điểm phù hợp chỉ để gợi ý thứ tự, hãy mở CV trước khi quyết định.</span>
+      </div>
+      {isHR && !closed && (
+        <FileDrop multiple accept=".pdf" onFile={upload} style={{ padding: 18, textAlign: 'center' }}>
+          {busy ? 'Đang xử lý…' : '⬆ Kéo thả CV (PDF) vào đây hoặc bấm để chọn, được nhiều file'}
         </FileDrop>
       )}
-      {loading && !data ? <Loading h={120} /> : data?.length ? (
+      {isHR && data && <Keywords key={data.keywords} requestId={requestId} keywords={data.keywords} minYears={data.minYears} onSaved={apply} />}
+
+      {loading && !data ? <Loading h={120} /> : list.length ? (
         <div className="tbl-wrap">
           <table>
-            <thead><tr><th>Họ tên</th><th>Email</th><th>Điện thoại</th><th>Ngày sinh</th><th>Vị trí trong CV</th><th className="r">Năm KN</th><th>Kỹ năng</th><th>CV</th><th /></tr></thead>
-            <tbody>{data.map((c) => (
-              <tr key={c.id}>
-                <td><b>{c.fullName}</b>{c.parseNote && <div className="muted">⚠ {c.parseNote}</div>}</td>
-                <td>{c.email}</td><td>{c.phone}</td><td>{c.dob ? vnDate(c.dob) : ''}</td><td>{c.position}</td><td className="r">{c.yearsExperience}</td>
-                <td title={c.skills ?? ''} style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.skills}</td>
-                <td><a href={`/api/recruitment/candidates/${c.id}/file`} title={c.fileName}>Tải PDF</a></td>
-                <td className="r">
-                  <div className="row end" style={{ gap: 6 }}>
-                    <button className="bt2 sm" onClick={() => setEditing(c)}>Sửa</button>
-                    <button className="bt2 sm" onClick={() => setRemoving(c)} aria-label={`Xóa ${c.fullName ?? c.fileName}`}>✕</button>
-                  </div>
-                </td>
-              </tr>
-            ))}</tbody>
+            <thead><tr><th /><th>Ứng viên</th><th>Vị trí / kinh nghiệm</th><th>Phù hợp</th>{isHR && <th>Nhóm</th>}<th>Trạng thái</th><th /></tr></thead>
+            {TIERS.map(([tier, title]) => {
+              const group = list.filter((c) => (c.tier ?? null) === tier);
+              if (!group.length) return null;
+              return (
+                <tbody key={title}>
+                  <tr><td colSpan={isHR ? 7 : 6} style={{ fontWeight: 700 }}>{title} ({group.length})</td></tr>
+                  {group.map((c, i) => (
+                    <tr key={c.id}>
+                      <td>{selectable(c) && <input type="checkbox" style={{ width: 'auto' }} checked={picked.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Chọn ${c.fullName ?? c.fileName}`} />}</td>
+                      <td><b>{i + 1}. {c.fullName ?? c.fileName}</b><div className="muted">{[c.phone, c.email].filter(Boolean).join(' · ')}</div>{c.parseNote && <div className="muted">⚠ {c.parseNote}</div>}</td>
+                      <td>{c.position}<div className="muted">{c.yearsExperience !== null ? `${c.yearsExperience} năm` : ''}</div></td>
+                      <td style={{ maxWidth: 220 }}>
+                        {c.score === null ? '—' : <b>{c.score}%</b>}
+                        <div className="muted" title={c.missing.length ? `Chưa thấy: ${c.missing.join(', ')}` : ''}>{c.matched.join(', ')}</div>
+                      </td>
+                      {isHR && (
+                        <td>
+                          <select style={{ width: 90 }} value={c.priority ?? ''} aria-label="Nhóm ưu tiên"
+                            onChange={(e) => run(async () => { await api.patch(`/recruitment/candidates/${c.id}`, { priority: e.target.value }); await reload(); })}>
+                            <option value="">Tự động</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                          </select>
+                        </td>
+                      )}
+                      <td>
+                        <span className={`tg ${STAGE[c.stage][1]}`}>{STAGE[c.stage][0]}</span>
+                        {c.reviewNote && <div className="muted">{c.reviewNote}</div>}
+                        {c.interviewAt && <div className="muted">{when(c.interviewAt)}</div>}
+                      </td>
+                      <td className="r">
+                        <div className="row end wrap" style={{ gap: 6 }}>
+                          {isHR && !closed && ['approved', 'invited'].includes(c.stage) && (
+                            <button className="btn" onClick={() => setInviting(c)}>✉ {c.stage === 'invited' ? 'Gửi lại thư' : 'Gửi Interview Letter'}</button>
+                          )}
+                          <button className="bt2 sm" onClick={() => setViewing(c)}>Chi tiết</button>
+                          <a className="bt2 sm" href={`/api/recruitment/candidates/${c.id}/file`} title={c.fileName}>CV</a>
+                          {isHR && <button className="bt2 sm" onClick={() => setEditing(c)}>Sửa</button>}
+                          {isHR && <button className="bt2 sm" onClick={() => setRemoving(c)} aria-label={`Xóa ${c.fullName ?? c.fileName}`}>✕</button>}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              );
+            })}
           </table>
         </div>
-      ) : <div className="empty">Chưa có CV nào.</div>}
+      ) : <div className="empty">{isHR ? 'Chưa có CV nào.' : 'TA chưa gửi CV nào.'}</div>}
 
+      {!closed && isHR && list.length > 0 && (
+        <div className="row end">
+          <button className="btn" disabled={!chosen.length || busy} onClick={() => setAsking(true)}>
+            {chosen.length ? `Gửi ${chosen.length} CV cho trưởng phòng` : 'Tích chọn CV để gửi trưởng phòng'}
+          </button>
+        </div>
+      )}
+      {!closed && !isHR && canReview && list.length > 0 && (
+        <>
+          <label className="field"><div className="fl">Ghi chú cho TA (không bắt buộc)</div><input value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          <div className="row end">
+            <button className="bt2" disabled={!chosen.length || busy} onClick={() => review(false)}>✕ Không phù hợp</button>
+            <button className="btn" disabled={!chosen.length || busy} onClick={() => review(true)}>✓ Duyệt {chosen.length || ''} CV đã chọn</button>
+          </div>
+        </>
+      )}
+
+      <Dialog open={asking} title="Gửi CV cho trưởng phòng?" onClose={() => setAsking(false)} onConfirm={send} busy={busy} confirmLabel="Xác nhận gửi">
+        Trưởng phòng sẽ nhận thông báo trong app và email để chọn: {chosen.map((c) => c.fullName ?? c.fileName).join(', ')}.
+      </Dialog>
+      <Modal open={!!viewing} onClose={() => setViewing(null)} wide label="Chi tiết ứng viên">
+        {viewing && (
+          <>
+            <div className="row between"><h2>{viewing.fullName ?? viewing.fileName}</h2><button className="x" onClick={() => setViewing(null)} aria-label="Đóng">✕</button></div>
+            {FIELDS.filter(([k]) => viewing[k] !== null && k !== 'fullName').map(([k, label]) => (
+              <div key={k}><div className="fl">{label}</div><div style={{ whiteSpace: 'pre-wrap' }}>{k === 'dob' ? vnDate(viewing[k]) : viewing[k]}</div></div>
+            ))}
+          </>
+        )}
+      </Modal>
       <Modal open={!!editing} onClose={() => setEditing(null)} wide label="Hồ sơ ứng viên">
         {editing && <CandidateForm candidate={editing} onClose={() => setEditing(null)}
-          onSaved={(c) => { update(data.map((x) => (x.id === c.id ? c : x))); setEditing(null); toast('Đã lưu ứng viên'); }} />}
+          onSaved={async () => { setEditing(null); await reload(); toast('Đã lưu ứng viên'); }} />}
       </Modal>
-      <Dialog open={!!removing} icon="✕" title="Xóa ứng viên?" onClose={() => setRemoving(null)} onConfirm={remove} confirmLabel="Xóa">
+      <Modal open={!!inviting} onClose={() => setInviting(null)} wide label="Thư mời phỏng vấn">
+        {inviting && <InviteForm candidate={inviting} onClose={() => setInviting(null)}
+          onSent={(next) => { apply(next); setInviting(null); toast('Đã gửi thư mời phỏng vấn'); }} />}
+      </Modal>
+      <Dialog open={!!removing} icon="✕" title="Xóa ứng viên?" onClose={() => setRemoving(null)} confirmLabel="Xóa"
+        onConfirm={() => run(async () => { await api.del(`/recruitment/candidates/${removing.id}`); setRemoving(null); await reload(); })}>
         Thông tin và file CV của {removing?.fullName ?? removing?.fileName} sẽ bị xóa vĩnh viễn.
       </Dialog>
     </div>
+  );
+}
+
+function Keywords({ requestId, keywords, minYears, onSaved }) {
+  const [value, setValue] = useState(keywords);
+  const toast = useToast();
+  const save = async (e) => {
+    e.preventDefault();
+    try { onSaved(await api.put(`/recruitment/${requestId}/keywords`, { keywords: value })); toast('Đã sàng lọc lại'); }
+    catch (err) { toast(err.message, 'err'); }
+  };
+  return (
+    <form className="row" onSubmit={save} style={{ alignItems: 'flex-end' }}>
+      <label className="field fx">
+        <div className="fl">Tiêu chí sàng lọc (từ khóa, cách nhau bằng dấu phẩy){minYears ? ` · yêu cầu ≥ ${minYears} năm` : ''}</div>
+        <input value={value} onChange={(e) => setValue(e.target.value)} placeholder="VD: Python, SQL, tiếng Anh" />
+      </label>
+      <button className="bt2">Sàng lọc</button>
+    </form>
+  );
+}
+
+function InviteForm({ candidate, onClose, onSent }) {
+  const [f, setF] = useState({ time: candidate.interviewAt ?? '', place: candidate.interviewPlace ?? '', contact: '', note: '' });
+  const [confirmed, setConfirmed] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [warn, setWarn] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setPreview(null); setWarn(null); };
+
+  const problem = (sending) => (!f.time ? 'Chưa điền thời gian phỏng vấn. Hãy gọi ứng viên chốt lịch rồi điền vào đây.'
+    : !f.place.trim() ? 'Chưa điền địa điểm hoặc link phỏng vấn.'
+      : sending && !confirmed ? 'Bạn chưa xác nhận đã gọi cho ứng viên.'
+        : sending && !candidate.email ? 'Ứng viên chưa có email. Đóng lại và bấm “Sửa” để bổ sung.' : null);
+
+  const act = async (sending) => {
+    const p = problem(sending);
+    if (p) return setWarn(p);
+    setBusy(true);
+    try {
+      const url = `/recruitment/candidates/${candidate.id}/${sending ? 'invite' : 'letter-preview'}`;
+      const r = await api.post(url, { ...f, confirmed });
+      if (sending) onSent(r); else setPreview(r.html);
+    } catch (e) { toast(e.message, 'err'); } finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <div className="row between"><h2>Thư mời phỏng vấn · {candidate.fullName ?? candidate.fileName}</h2><button className="x" onClick={onClose} aria-label="Đóng">✕</button></div>
+      <div className="note">☎ Gọi cho ứng viên{candidate.phone ? ` (${candidate.phone})` : ''} để chốt lịch trước khi gửi thư. Thư gửi tới: <b>{candidate.email ?? 'chưa có email'}</b></div>
+      <div className="row stack-md">
+        <label className="field fx"><div className="fl">Thời gian phỏng vấn *</div><input type="datetime-local" value={f.time} onChange={set('time')} /></label>
+        <label className="field fx"><div className="fl">Địa điểm hoặc link *</div><input value={f.place} onChange={set('place')} placeholder="VD: Phòng họp tầng 3 / link Google Meet" /></label>
+      </div>
+      <div className="row stack-md">
+        <label className="field fx"><div className="fl">SĐT liên hệ đổi lịch</div><input value={f.contact} onChange={set('contact')} /></label>
+        <label className="field fx"><div className="fl">Lưu ý thêm</div><input value={f.note} onChange={set('note')} /></label>
+      </div>
+      <label className="row" style={{ gap: 8 }}>
+        <input type="checkbox" style={{ width: 'auto' }} checked={confirmed} onChange={(e) => { setConfirmed(e.target.checked); setWarn(null); }} />
+        Tôi đã gọi và ứng viên xác nhận lịch này
+      </label>
+      {warn && <div className="note" role="alert">⚠ {warn}</div>}
+      {preview && <iframe title="Xem trước thư" sandbox="" srcDoc={preview} style={{ width: '100%', height: '55vh', border: 0 }} />}
+      <div className="row end">
+        <button className="bt2" onClick={() => act(false)} disabled={busy}>Xem trước thư</button>
+        <button className="btn" onClick={() => act(true)} disabled={busy}>{busy ? 'Đang xử lý…' : 'Gửi thư'}</button>
+      </div>
+    </>
   );
 }
 
@@ -88,7 +251,7 @@ function CandidateForm({ candidate, onClose, onSaved }) {
   const toast = useToast();
   const save = async () => {
     setBusy(true);
-    try { onSaved(await api.patch(`/recruitment/candidates/${candidate.id}`, f)); }
+    try { await api.patch(`/recruitment/candidates/${candidate.id}`, f); await onSaved(); }
     catch (e) { toast(e.message, 'err'); } finally { setBusy(false); }
   };
   return (

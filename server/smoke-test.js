@@ -100,7 +100,28 @@ try {
   ok(cv.added === 1 && c.fullName === 'Tran Van Binh' && c.email === 'binh.tran@example.com' && c.phone === '0912345678' && c.skills === 'Python, SQL', 'HR tải CV PDF, đọc được thông tin ứng viên');
   ok(c.dob === null && c.address === null, 'thông tin CV không có thì để trống');
   ok((await send(hrCookie)).body.skipped === 1, 'CV trùng bị bỏ qua');
-  ok((await send(await session('tp.minh', 'Tp@12345'))).status === 403 && (await tp('GET', `/recruitment/${created.body.id}/candidates`)).status === 403, 'trưởng phòng không xem/tải được ứng viên');
+
+  // Screening → send to manager → approve → interview letter.
+  const url = `/recruitment/${created.body.id}`;
+  const screened = (await hr('PUT', `${url}/keywords`, { keywords: 'Python, SQL, Docker' })).body.candidates[0];
+  ok(screened.score === 67 && screened.tier === 2 && screened.missing.includes('Docker'), 'sàng lọc theo từ khóa: 2/3, ưu tiên 2');
+  ok((await send(await session('tp.minh', 'Tp@12345'))).status === 403, 'trưởng phòng không tải CV lên được');
+  ok((await tp('GET', `${url}/candidates`)).body.candidates.length === 0, 'trưởng phòng chưa thấy CV khi TA chưa gửi');
+  ok((await tp('GET', `/recruitment/candidates/${c.id}/file`)).status === 404, 'và chưa tải được file CV');
+  const when = { time: '2099-01-05T09:00', place: 'Phòng họp 1', confirmed: true };
+  ok((await hr('POST', `/recruitment/candidates/${c.id}/invite`, when)).status === 409, 'chưa duyệt thì không gửi được thư mời');
+  ok((await hr('POST', `${url}/candidates/send`, { ids: [c.id] })).body.candidates[0].stage === 'sent', 'TA gửi CV cho trưởng phòng');
+  ok((await tp('GET', '/notifications')).body.items[0].title.includes('CV chờ duyệt'), 'trưởng phòng nhận thông báo CV');
+  ok((await other('GET', `${url}/candidates`)).status === 404 && (await other('POST', `${url}/candidates/review`, { ids: [c.id], approve: true })).status === 404, 'trưởng phòng khác không xem/duyệt được CV');
+  ok((await tp('POST', `${url}/candidates/review`, { ids: [c.id], approve: true })).body.candidates[0].stage === 'approved', 'trưởng phòng duyệt CV');
+  ok((await hr('GET', '/notifications')).body.items[0].title.includes('đã duyệt 1 CV'), 'TA nhận thông báo CV được duyệt');
+  ok((await tp('POST', `/recruitment/candidates/${c.id}/invite`, when)).status === 403, 'trưởng phòng không gửi được thư mời');
+  const noTime = await hr('POST', `/recruitment/candidates/${c.id}/invite`, { ...when, time: '' });
+  ok(noTime.status === 400 && noTime.body.error.includes('thời gian'), 'chưa điền thời gian phỏng vấn → cảnh báo');
+  ok((await hr('POST', `/recruitment/candidates/${c.id}/invite`, { ...when, confirmed: false })).status === 400, 'chưa xác nhận đã gọi thì không gửi');
+  ok((await hr('POST', `/recruitment/candidates/${c.id}/invite`, when)).body.candidates[0].stage === 'invited', 'gửi thư mời phỏng vấn');
+  await new Promise((r) => setTimeout(r, 200));
+  ok((await admin0('GET', '/users/outbox')).body.some((m) => m.kind === 'interview' && m.to_email === 'binh.tran@example.com'), 'thư mời vào hàng đợi email');
 
   // Attendance import + lock.
   const period = (await hr('GET', '/attendance')).body.period;

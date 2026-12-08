@@ -70,7 +70,7 @@ export default function Recruitment() {
                   <b>{r.position}{r.quantity > 1 ? ` × ${r.quantity}` : ''}</b>
                   <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.department} · {r.requesterName ?? '—'}</div>
                   <span className={`tg ${STATUS[r.status][1]}`}>{STATUS[r.status][0]}</span>
-                  <div className="muted">{WAITING[r.status] ?? (isHR ? `${r.candidateCount} ứng viên` : '')}</div>
+                  <div className="muted">{WAITING[r.status] ?? (isHR ? `${r.candidateCount} ứng viên` : `${r.candidateCount} CV được gửi`)}</div>
                 </Rise>
               ))}
               {shown.length === 0 && <div className="muted">Chưa có mục nào.</div>}
@@ -110,7 +110,7 @@ function HiringDetail({ req, user, onSaved, onCount }) {
         </div>
         <button className="bt2" onClick={() => setShowJd(true)}>{req.status === 'recruiting' ? 'Xem JD / Đóng tuyển' : 'Xem JD'}</button>
       </div>
-      <Candidates requestId={req.id} closed={req.status === 'closed'} onCount={onCount} />
+      <Candidates requestId={req.id} closed={req.status === 'closed'} isHR onCount={onCount} />
       <Modal open={showJd} onClose={() => setShowJd(false)} wide label="JD">
         <JdView req={req} user={user} isHR onSaved={(x, m) => { setShowJd(false); onSaved(x, m); }} />
       </Modal>
@@ -221,7 +221,14 @@ function RequestDetail({ req, user, isHR, onSaved, onDeleted }) {
       </div>
       {jdEditable
         ? <JdEditor req={req} onSaved={onSaved} />
-        : <JdView req={req} user={user} isHR={isHR} onSaved={onSaved} />}
+        : (
+          <div className="col fx" style={{ minWidth: 0 }}>
+            {!isHR && ['recruiting', 'closed'].includes(req.status) && (
+              <Candidates requestId={req.id} closed={req.status === 'closed'} canReview={user.role === 'manager' && user.department === req.department} />
+            )}
+            <JdView req={req} user={user} isHR={isHR} onSaved={onSaved} />
+          </div>
+        )}
       <Dialog open={confirmDel} icon="✕" title="Xóa yêu cầu?" onClose={() => setConfirmDel(false)} onConfirm={del} confirmLabel="Xóa">
         Yêu cầu tuyển {req.position} sẽ bị xóa vĩnh viễn.
       </Dialog>

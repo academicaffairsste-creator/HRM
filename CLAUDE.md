@@ -11,7 +11,7 @@ npm install
 npm run dev      # API :3001 + Vite :5173 (proxy /api) → mở http://localhost:5173
 npm run build    # build client vào dist/
 npm start        # 1 tiến trình phục vụ cả API lẫn dist/ tại http://localhost:3001
-npm run check    # smoke test end-to-end trên DB tạm (42 kiểm tra, gồm phân quyền)
+npm run check    # smoke test end-to-end trên DB tạm (56 kiểm tra, gồm phân quyền)
 npm run seed     # XÓA toàn bộ dữ liệu và tạo lại dữ liệu mẫu
 ```
 
@@ -58,7 +58,7 @@ data/               DB + file upload (gitignored)
 - **Phân quyền nằm ở server.** `MODULES` trong `server/auth.js` là nguồn duy nhất. Mọi router mới phải gắn sau `requireModule('<module>')` trong `server/index.js`. Client chỉ ẩn/hiện theo `user.modules` từ `/api/auth/me`, không tự quyết định quyền.
 - **Trưởng phòng (`manager`) chỉ vào Tuyển dụng, và chỉ thấy phòng của mình.** Trong `routes/recruitment.js`, mọi truy vấn phải lọc theo `department`/`requester_id` cho manager, và manager luôn tạo yêu cầu cho chính phòng mình (server ép giá trị này). Thêm tính năng cho manager thì thêm kiểm tra vào `npm run check`.
 - Luồng tuyển dụng có trạng thái cố định: `draft → submitted → jd_draft → jd_pending → recruiting → closed` (+ `jd_rejected`). Sơ đồ ở đầu `routes/recruitment.js`; đổi luồng thì sửa cả CHECK constraint trong `db.js`.
-- **Ứng viên** chỉ HR xem/tải được. CV PDF được đọc ở server (`server/cv-parser.js`) và lưu vào bảng `dim_candidate`; thiếu thông tin thì để NULL, không suy đoán. PDF scan chưa đọc được (không có OCR).
+- **Ứng viên** (`server/routes/candidates.js`): HR quản lý; trưởng phòng chỉ xem/duyệt CV của phòng mình đã được HR gửi. Giai đoạn `new → sent → approved|rejected → invited`. Sàng lọc ở `server/screening.js`, thư mời ở `server/interview-letter.js`. CV PDF được đọc ở server (`server/cv-parser.js`) và lưu vào bảng `dim_candidate`; thiếu thông tin thì để NULL, không suy đoán. PDF scan chưa đọc được (không có OCR).
 - **Phiếu lương**: mẫu HTML ở `server/payslip-html.js`, PDF đính kèm tạo bằng Edge/Chrome (`server/pdf.js`). Địa chỉ mẫu `@northwind.vn` không bao giờ gửi thật.
 - Lỗi trả về cho người dùng: `throw bad('…')` / `forbidden()` / `notFound()` / `conflict()` từ `util.js`, thông điệp tiếng Việt.
 - Tiền lưu bằng VND (số nguyên) trong DB; client hiển thị "14,5 tr" bằng `million()`.

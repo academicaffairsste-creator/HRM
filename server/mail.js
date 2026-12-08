@@ -28,9 +28,10 @@ async function deliver(id) {
     return;
   }
   try {
-    // Phiếu lương luôn kèm PDF; không tạo được PDF thì báo lỗi, không gửi thư thiếu file.
-    const attachments = m.kind === 'payslip' && m.html
-      ? [{ filename: 'phieu-luong.pdf', content: await htmlToPdf(m.html), contentType: 'application/pdf' }]
+    // Phiếu lương và thư mời luôn kèm PDF; không tạo được PDF thì báo lỗi, không gửi thư thiếu file.
+    const page = m.attach_html ?? (m.kind === 'payslip' ? m.html : null);
+    const attachments = page
+      ? [{ filename: m.attach_name ?? 'phieu-luong.pdf', content: await htmlToPdf(page), contentType: 'application/pdf' }]
       : undefined;
     await transport.sendMail({
       attachments,

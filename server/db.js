@@ -239,7 +239,20 @@ CREATE TABLE IF NOT EXISTS settings (
 `);
 
 // Cột bổ sung sau v2 (thêm tại chỗ, không xóa dữ liệu).
-if (!db.prepare('PRAGMA table_info(outbox)').all().some((c) => c.name === 'html')) db.exec('ALTER TABLE outbox ADD COLUMN html TEXT');
+function addColumn(table, column, type) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+}
+addColumn('outbox', 'html', 'TEXT');
+addColumn('outbox', 'attach_html', 'TEXT');   // trang dùng để tạo PDF đính kèm
+addColumn('outbox', 'attach_name', 'TEXT');
+addColumn('recruitment_requests', 'screen_keywords', 'TEXT');
+addColumn('dim_candidate', 'cv_text', 'TEXT');
+addColumn('dim_candidate', 'priority', 'INTEGER');               // 1/2/3 do HR đặt; NULL = tự động
+addColumn('dim_candidate', 'stage', "TEXT NOT NULL DEFAULT 'new'"); // new | sent | approved | rejected | invited
+addColumn('dim_candidate', 'review_note', 'TEXT');
+addColumn('dim_candidate', 'interview_at', 'TEXT');
+addColumn('dim_candidate', 'interview_place', 'TEXT');
+addColumn('dim_candidate', 'invited_at', 'TEXT');
 
 db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
 
@@ -270,9 +283,9 @@ export function setSetting(key, value) {
 /** Queue an email: stored in outbox, then delivered by mail.js (SMTP) if configured. */
 let deliver = () => {};
 export const setMailDeliverer = (fn) => { deliver = fn; };
-export function sendMail({ kind, to, subject, body, html, by }) {
-  const { lastInsertRowid } = run('INSERT INTO outbox(kind, to_email, subject, body, html, created_by) VALUES (?,?,?,?,?,?)',
-    kind, to ?? null, subject, body ?? null, html ?? null, by ?? null);
+export function sendMail({ kind, to, subject, body, html, attachHtml, attachName, by }) {
+  const { lastInsertRowid } = run('INSERT INTO outbox(kind, to_email, subject, body, html, attach_html, attach_name, created_by) VALUES (?,?,?,?,?,?,?,?)',
+    kind, to ?? null, subject, body ?? null, html ?? null, attachHtml ?? null, attachName ?? null, by ?? null);
   if (to) deliver(lastInsertRowid);
   else run("UPDATE outbox SET status = 'failed', error = 'Không có địa chỉ email' WHERE id = ?", lastInsertRowid);
 }
