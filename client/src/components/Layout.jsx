@@ -1,4 +1,5 @@
 import NavIcon from './NavIcon.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
@@ -53,7 +54,7 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div className="ic bg-terra" title="Renova HR">☼</div>
+        <ThemeToggle />
       </aside>
 
       <main className="mn" ref={main}>

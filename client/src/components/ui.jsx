@@ -63,7 +63,7 @@ export function Dialog({ open, title, children, onClose, onConfirm, confirmLabel
     <Modal open={open} onClose={onClose} label={title}>
       <div className="ic bg-sage">{icon}</div>
       <h2>{title}</h2>
-      <div style={{ lineHeight: 1.6, color: '#555' }}>{children}</div>
+      <div style={{ lineHeight: 1.6, color: 'var(--text-2)' }}>{children}</div>
       <div className="row end">
         {onConfirm ? (
           <>

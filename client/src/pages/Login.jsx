@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../lib/auth.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 import { homePath } from '../lib/modules.js';
 import { EASE, Rise, Stagger } from '../components/ui.jsx';
 
@@ -28,6 +29,7 @@ export default function Login() {
 
   return (
     <div className="login">
+      <ThemeToggle className="floating" />
       <motion.div className="login-card" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.6, ease: EASE }}>
         <div className="login-art">

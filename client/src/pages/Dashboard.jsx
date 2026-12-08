@@ -26,7 +26,7 @@ export default function Dashboard() {
         <div className="col fx">
           <h1>Tổng quan<br />nhân sự</h1>
           <div className="sub">Chấm công · Tuyển dụng · Lương</div>
-          <div style={{ color: '#555', lineHeight: 1.5 }}>Một nơi cho mọi tác vụ HR,<br />từ tuyển người đến trả lương.</div>
+          <div style={{ color: 'var(--text-2)', lineHeight: 1.5 }}>Một nơi cho mọi tác vụ HR,<br />từ tuyển người đến trả lương.</div>
         </div>
         <div className="gc hero row" style={{ width: 640, maxWidth: '100%', gap: 20 }}>
           <div className="col fx">
@@ -92,7 +92,7 @@ function Stat({ label, value, note, icon, tone, warn, to }) {
         <div className="fx">
           <div className="lb">{label}</div>
           <div className="num">{value}</div>
-          <div style={{ fontSize: 11, color: warn ? 'var(--terra)' : 'var(--sage)' }}>{note}</div>
+          <div style={{ fontSize: 11, color: warn ? 'var(--terra)' : 'var(--accent)' }}>{note}</div>
         </div>
         <div className={`ic bg-${tone}`}>{icon}</div>
       </Link>

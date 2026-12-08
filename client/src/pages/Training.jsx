@@ -205,7 +205,7 @@ function Wizard({ open, form, setForm, year, onClose, onDone }) {
       <Stepper steps={WIZ.map((x) => x.label)} current={step} />
       <AnimatePresence mode="wait">
         <motion.div key={step} className="col" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25, ease: EASE }}>
-          <div style={{ fontSize: 13, color: '#555', lineHeight: 1.5 }}>{w.hint}</div>
+          <div style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.5 }}>{w.hint}</div>
           {step === 1 && <label className="field"><div className="fl">Tên vendor</div><input value={form.vendor} onChange={(e) => setForm({ ...form, vendor: e.target.value })} /></label>}
           {step === 2 && <label className="field"><div className="fl">Tên giảng viên</div><input value={form.trainer} onChange={(e) => setForm({ ...form, trainer: e.target.value })} /></label>}
           <FileDrop onFile={onFile} style={{ height: 90 }}>{w.drop}</FileDrop>

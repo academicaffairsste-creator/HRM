@@ -69,3 +69,8 @@ Người dùng bật "giảm chuyển động" ở hệ điều hành thì `Moti
 - Toàn bộ giao diện bằng tiếng Việt. Ngày dạng `DD/MM/YYYY`, kỳ dạng `01–31/12/2026`, tiền dạng "14,5 tr" (bảng) hoặc "14.500.000 đ" (phiếu).
 - Thông tin nhạy cảm (CCCD, SĐT, STK) mặc định che `•••`, bấm mới hiện.
 - Nút "✦ Gợi ý từ AI" trong wireframe được làm thành "✦ Gợi ý nội dung": điền JD theo mẫu từ thông tin yêu cầu. Hiện chưa gọi AI thật, nên nhãn không ghi "AI".
+
+## Giao diện tối
+
+- Bật/tắt bằng nút ở góc dưới bên trái (`components/ThemeToggle.jsx`); lựa chọn lưu ở `localStorage` (`hrm-theme`), chưa chọn thì theo cài đặt của máy.
+- Chỉ đổi token trong `:root[data-theme="dark"]` của `styles.css`. Chữ/viền màu sage dùng `--accent`, chữ trên nền sage dùng `--on-sage`; `--sage` chỉ dùng làm nền.

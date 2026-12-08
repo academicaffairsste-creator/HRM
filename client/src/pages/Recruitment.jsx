@@ -181,7 +181,7 @@ function Summary({ req }) {
     <div className="card col" style={{ width: 240, flex: 'none' }}>
       <div className="lb">Yêu cầu từ trưởng phòng</div>
       <b style={{ fontSize: 16 }}>{req.position} × {req.quantity}</b>
-      <div style={{ fontSize: 13, lineHeight: 1.7, color: '#555' }}>
+      <div style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--text-2)' }}>
         Phòng: {req.department}<br />Người yêu cầu: {req.requesterName ?? '—'}<br />
         Lương: {req.salaryRange ?? '—'}<br />Cần trước: {vnDate(req.neededBy)}
       </div>
