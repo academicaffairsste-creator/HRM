@@ -1,5 +1,6 @@
 // Small shared UI pieces: toasts, modal, stepper, file drop, stagger animation.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 
 export const EASE = [0.22, 1, 0.36, 1];
@@ -41,7 +42,8 @@ export function Modal({ open, onClose, children, wide, label }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
-  return (
+  // Gắn thẳng vào body: trang có hiệu ứng filter nên position:fixed bên trong nó sẽ lệch khỏi màn hình
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div className="mo" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}
@@ -53,7 +55,8 @@ export function Modal({ open, onClose, children, wide, label }) {
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

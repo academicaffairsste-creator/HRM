@@ -74,3 +74,10 @@ Người dùng bật "giảm chuyển động" ở hệ điều hành thì `Moti
 
 - Bật/tắt bằng nút ở góc dưới bên trái (`components/ThemeToggle.jsx`); lựa chọn lưu ở `localStorage` (`hrm-theme`), chưa chọn thì theo cài đặt của máy.
 - Chỉ đổi token trong `:root[data-theme="dark"]` của `styles.css`. Chữ/viền màu sage dùng `--accent`, chữ trên nền sage dùng `--on-sage`; `--sage` chỉ dùng làm nền.
+
+## Điện thoại (iPhone X trở lên)
+
+- Áp dụng khi rộng ≤ 720px, hoặc màn hình cảm ứng cao ≤ 500px (xoay ngang). Toàn bộ nằm ở khối "Điện thoại" cuối `styles.css`.
+- Thanh điều hướng ở đáy: 4 mục đầu + nút "Thêm"; nút sáng/tối chuyển lên góc trên bên trái.
+- Chừa safe-area (`viewport-fit=cover` + `env(safe-area-inset-*)`); ô nhập chữ 16px để iOS không tự phóng to; hộp thoại trượt từ đáy.
+- `Modal` render vào `document.body` (trang có hiệu ứng filter làm lệch `position: fixed`).

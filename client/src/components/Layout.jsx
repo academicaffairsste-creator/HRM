@@ -36,15 +36,19 @@ export default function Layout() {
   const main = useRef(null);
   const section = location.pathname; // each path (incl. /ho-so/:id) animates in
 
-  useEffect(() => { main.current?.scrollTo({ top: 0 }); }, [section]);
+  // Điện thoại: thanh đáy chỉ đủ 5 chỗ, các mục còn lại nằm trong nút "Thêm"
+  const overflow = mods.length > 5;
+  const [more, setMore] = useState(false);
+
+  useEffect(() => { main.current?.scrollTo({ top: 0 }); setMore(false); }, [section]);
 
   return (
     <div className="app">
       <aside className="sd">
         <div className="lg">HR</div>
         <nav className="nav" aria-label="Điều hướng chính">
-          {mods.map((m) => (
-            <NavLink key={m.key} to={m.path} className={({ isActive }) => `ni ${isActive ? 'on' : ''}`}>
+          {mods.map((m, i) => (
+            <NavLink key={m.key} to={m.path} className={({ isActive }) => `ni ${isActive ? 'on' : ''} ${overflow && i >= 4 ? 'extra' : ''}`}>
               {({ isActive }) => (
                 <>
                   {isActive && <motion.div layoutId="nav-pill" className="pill" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
@@ -53,14 +57,30 @@ export default function Layout() {
               )}
             </NavLink>
           ))}
+          {overflow && (
+            <button type="button" className={`ni more only-phone ${mods.slice(4).some((m) => section.startsWith(m.path)) ? 'on' : ''}`}
+              onClick={() => setMore((o) => !o)} aria-expanded={more}>
+              <NavIcon name="more" /><span>Thêm</span>
+            </button>
+          )}
         </nav>
+        {more && (
+          <div className="more-sheet">
+            {mods.slice(4).map((m) => (
+              <NavLink key={m.key} to={m.path} onClick={() => setMore(false)} className={({ isActive }) => `ni ${isActive ? 'on' : ''}`}>
+                <NavIcon name={m.key} /><span>{m.label}</span>
+              </NavLink>
+            ))}
+          </div>
+        )}
         <ThemeToggle />
       </aside>
 
       <main className="mn" ref={main}>
         <div className="top">
-          <span>HR · Renova ✦</span>
+          <span className="brand">HR · Renova ✦</span>
           <div className="row" style={{ gap: 14 }}>
+            <ThemeToggle className="only-phone" />
             <span className="date">{longDate()}</span>
             <Bell />
             <UserMenu user={user} onLogout={async () => { await logout(); navigate('/dang-nhap'); }} />
@@ -103,7 +123,7 @@ function UserMenu({ user, onLogout }) {
   return (
     <div className="me" ref={ref}>
       <button className="me-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <span className="avatar">{initials(user.fullName)}</span>{user.fullName}
+        <span className="avatar">{initials(user.fullName)}</span><span className="me-name">{user.fullName}</span>
       </button>
       <AnimatePresence>
         {open && (

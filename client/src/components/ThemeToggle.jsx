@@ -1,15 +1,21 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 // Giao diện sáng/tối. Giá trị ban đầu do script trong index.html đặt trước khi vẽ trang.
+const subscribe = (onChange) => {
+  const watcher = new MutationObserver(onChange);
+  watcher.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  return () => watcher.disconnect();
+};
+
 export default function ThemeToggle({ className = '' }) {
-  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+  const dark = useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme === 'dark');
   const label = dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối';
 
   const toggle = () => {
     const theme = dark ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem('hrm-theme', theme); } catch { /* trình duyệt chặn lưu: chỉ đổi cho phiên này */ }
-    setDark(!dark);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1c1e1a' : '#f7f3ec');
   };
 
   return (

@@ -1,5 +1,11 @@
 // Bộ biểu tượng của thanh điều hướng: cùng lưới 24px, nét 1.7, một mảng tô nhạt (class "tint").
 const ICONS = {
+  // Thêm: ba chấm (thanh đáy trên điện thoại)
+  more: <>
+    <circle className="tint" cx="5" cy="12" r="1.8" />
+    <circle className="tint" cx="12" cy="12" r="1.8" />
+    <circle className="tint" cx="19" cy="12" r="1.8" />
+  </>,
   // Dashboard: các ô tổng quan
   dashboard: <>
     <rect className="tint" x="3.5" y="3.5" width="7.5" height="9.5" rx="2" />
