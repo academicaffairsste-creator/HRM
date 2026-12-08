@@ -32,6 +32,7 @@
   --row-hover: #f5f0e6;
   --tab-bg: #efe8dc;
   --tab-ink: #bbb2a2;
+  --mint: #e4ebdd;        /* nền xanh nhạt của khối Việc cần làm */
   color-scheme: light;
 
   --serif: Arial, Helvetica, sans-serif;  /* headings & numbers */
@@ -69,6 +70,7 @@
   --row-hover: #2b2e26;
   --tab-bg: #20221d;
   --tab-ink: #6f6c61;
+  --mint: #252d22;
   color-scheme: dark;
 }
 [data-theme="dark"] .err-text { color: #e58c7f; }
@@ -119,7 +121,11 @@ button { font-family: inherit; }
 .dash .card { padding: clamp(12px, 1.8vh, 18px); }
 .dash .cal i { height: clamp(24px, 3.2vh, 30px); }
 .dash .main-row { flex: 1; min-height: 0; }
-.dash .side-art { width: 32%; max-width: 440px; min-height: 0; align-self: flex-end; object-fit: contain; object-position: bottom; filter: drop-shadow(0 10px 12px rgba(60, 50, 30, .18)); }
+.dash .todo-panel { background: var(--mint); border-radius: 20px; padding: clamp(12px, 1.8vh, 18px); gap: 16px; }
+.dash .todo-panel .todo { border-bottom-color: var(--sage-tint); }
+.dash .todo-panel .todo:hover { background: var(--card); }
+.dash .todo-panel .todo:last-child { border-bottom: 0; }
+.dash .side-art { width: 48%; max-width: 440px; min-height: 0; align-self: flex-end; object-fit: contain; object-position: bottom; filter: drop-shadow(0 10px 12px rgba(60, 50, 30, .18)); }
 @media (max-width: 1250px) { .dash .side-art { display: none; } }
 .dash .todo { padding-bottom: clamp(6px, 1vh, 10px); }
 

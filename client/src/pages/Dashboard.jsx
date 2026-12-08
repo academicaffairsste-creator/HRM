@@ -55,6 +55,7 @@ export default function Dashboard() {
           <div className="row between"><div className="lb" style={{ color: 'var(--ink)' }}>Lịch tháng {calendar.month}</div><span className="muted">{calendar.year}</span></div>
           <Calendar {...calendar} today={Number(data.today.slice(8, 10))} />
         </div>
+        <div className="fx row stretch todo-panel">
         <div className="fx col">
           <div className="lb" style={{ color: 'var(--ink)' }}>Việc cần làm</div>
           {todos.length === 0 && <div className="muted">Không có việc tồn đọng 🎉</div>}
@@ -71,6 +72,7 @@ export default function Dashboard() {
           </Stagger>
         </div>
         <img className="side-art" src={plantTrio} alt="" />
+        </div>
       </div>
 
       <div className="row wrap" style={{ gap: 12, marginTop: 'auto' }}>
