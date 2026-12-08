@@ -14,6 +14,7 @@ const FIELDS = [
 ];
 const TIERS = [[1, 'Ưu tiên 1 · phù hợp cao'], [2, 'Ưu tiên 2 · cân nhắc'], [3, 'Ưu tiên 3 · ít phù hợp'], [null, 'Chưa xếp nhóm']];
 const STAGE = { new: ['Chưa gửi', 'n'], sent: ['Chờ trưởng phòng', ''], approved: ['Đã duyệt', 'g'], rejected: ['Không phù hợp', 'n'], invited: ['Đã mời PV', 'g'] };
+const MAX_FILES = 10;
 const when = (v) => (v ? `${v.slice(11, 16)} ${vnDate(v.slice(0, 10))}` : '');
 
 export default function Candidates({ requestId, closed, isHR, canReview, onCount }) {
@@ -41,6 +42,7 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
   const upload = (files) => {
     const pdfs = files.filter((f) => /\.pdf$/i.test(f.name));
     if (!pdfs.length) return toast('Chỉ nhận CV dạng PDF', 'err');
+    if (pdfs.length > MAX_FILES) return toast(`Mỗi lần chọn tối đa ${MAX_FILES} CV (bạn đang chọn ${pdfs.length})`, 'err');
     return run(async () => {
       const form = new FormData();
       pdfs.forEach((f) => form.append('files', f));
@@ -72,7 +74,7 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
       </div>
       {isHR && !closed && (
         <FileDrop multiple accept=".pdf" onFile={upload} style={{ padding: 18, textAlign: 'center' }}>
-          {busy ? 'Đang xử lý…' : '⬆ Kéo thả CV (PDF) vào đây hoặc bấm để chọn, được nhiều file'}
+          {busy ? 'Đang xử lý…' : '⬆ Kéo thả CV (PDF) vào đây hoặc bấm để chọn nhiều file (tối đa 10 CV mỗi lần)'}
         </FileDrop>
       )}
       {isHR && data && <Keywords key={data.keywords} requestId={requestId} keywords={data.keywords} minYears={data.minYears} onSaved={apply} />}
@@ -98,7 +100,7 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
                       </td>
                       {isHR && (
                         <td>
-                          <select style={{ width: 90 }} value={c.priority ?? ''} aria-label="Nhóm ưu tiên"
+                          <select style={{ width: 120 }} value={c.priority ?? ''} aria-label="Nhóm ưu tiên"
                             onChange={(e) => run(async () => { await api.patch(`/recruitment/candidates/${c.id}`, { priority: e.target.value }); await reload(); })}>
                             <option value="">Tự động</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
                           </select>

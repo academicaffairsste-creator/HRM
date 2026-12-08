@@ -41,9 +41,9 @@ function board(x, user) {
   return { keywords: keywordsOf(x), minYears: yearsOf(x), candidates: rows };
 }
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 30 } }).array('files');
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 10 } }).array('files');
 const readUpload = (req, res, next) => upload(req, res, (err) => next(err
-  ? bad(err.code === 'LIMIT_FILE_SIZE' ? 'Mỗi CV tối đa 10 MB' : 'Tải file thất bại (tối đa 30 file mỗi lần)') : undefined));
+  ? bad(err.code === 'LIMIT_FILE_SIZE' ? 'Mỗi CV tối đa 10 MB' : 'Tải file thất bại (tối đa 10 CV mỗi lần)') : undefined));
 
 export default function candidateRoutes(r, { load, expect, notifyHR, assertReviewer }) {
   const hrOnly = (req, _res, next) => next(isHR(req.user) ? undefined : forbidden('Chỉ đội ngũ HR được thực hiện thao tác này'));
