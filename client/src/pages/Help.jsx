@@ -28,6 +28,7 @@ const BY_ROLE = {
     items: [
       ['Gửi yêu cầu tuyển dụng', 'Ở Tuyển dụng, bấm “Yêu cầu mới”: vị trí, số lượng, mức lương, hạn cần người, và bắt buộc có mô tả công việc cùng yêu cầu ứng viên. Bạn chỉ thấy yêu cầu của phòng mình.'],
       ['Duyệt JD', 'Khi HR soạn xong JD, bạn nhận thông báo. Mở yêu cầu để duyệt hoặc yêu cầu sửa (ghi rõ phần cần sửa).'],
+      ['Duyệt đơn nghỉ phép và làm thêm giờ', 'Mục Đơn từ liệt kê đơn của nhân viên trong phòng bạn. Bạn nhận thông báo khi có đơn mới; bấm Duyệt hoặc Từ chối (từ chối phải ghi lý do). HR cũng thấy và xử lý được các đơn này. Bạn không thấy đơn của phòng khác.'],
       ['Chọn CV', 'HR gửi các CV đã sàng lọc cho bạn. Tích những CV phù hợp rồi bấm Duyệt, hoặc “Không phù hợp”. Điểm phù hợp chỉ gợi ý thứ tự, hãy mở CV trước khi quyết định.'],
     ],
   },
@@ -38,7 +39,7 @@ const BY_ROLE = {
       ['Tuyển dụng', 'Soạn JD từ yêu cầu của trưởng phòng và gửi duyệt. Khi đang tuyển: tải CV PDF, đặt từ khóa sàng lọc, gửi CV cho trưởng phòng. CV được duyệt thì gọi ứng viên chốt lịch rồi gửi thư mời phỏng vấn.'],
       ['Sau phỏng vấn', 'Ghi kết quả → gửi thư mời nhận việc (mức lương chỉ HR thấy) → ghi ứng viên đồng ý hay từ chối → “Tiếp nhận” để tạo hồ sơ nhân viên và danh sách việc vào làm.'],
       ['Hồ sơ nhân sự', 'Thông tin, lương và phụ cấp, hợp đồng, tài liệu scan, phiếu lương và đào tạo của từng người. Tab “Vào / nghỉ việc” có danh sách việc cần làm; làm xong hết mới bấm được “Hoàn tất nghỉ việc” (tài khoản của họ sẽ bị khóa).'],
-      ['Đơn từ', 'Duyệt hoặc từ chối đơn nghỉ phép và làm thêm giờ của nhân viên (từ chối phải ghi lý do). Tab “Tổng hợp tháng” giúp đối chiếu khi chốt công. Số ngày phép năm chỉnh ngay trên trang.'],
+      ['Đơn từ', 'Duyệt hoặc từ chối đơn nghỉ phép và làm thêm giờ của nhân viên (từ chối phải ghi lý do). Trưởng phòng cũng duyệt được đơn của phòng mình. Tab “Tổng hợp tháng” giúp đối chiếu khi chốt công. Số ngày phép năm chỉnh ngay trên trang.'],
       ['Đào tạo và Báo cáo', 'Đào tạo: lập chương trình, thêm học viên, nhắc lịch. Báo cáo: biến động nhân sự, chi phí lương, cơ cấu phòng ban, hợp đồng sắp hết hạn.'],
     ],
   },

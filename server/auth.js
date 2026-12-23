@@ -24,7 +24,7 @@ const SECRET = loadSecret();
 export const MODULES = {
   admin: ['dashboard', 'attendance', 'recruitment', 'payroll', 'training', 'profiles', 'requests', 'reports', 'accounts'],
   hr: ['dashboard', 'attendance', 'recruitment', 'payroll', 'training', 'profiles', 'requests', 'reports'],
-  manager: ['recruitment'],
+  manager: ['recruitment', 'requests'],   // tuyển dụng + duyệt đơn, đều chỉ trong phòng của mình
   employee: ['me'],   // nhân viên: chỉ xem dữ liệu của chính mình
 };
 

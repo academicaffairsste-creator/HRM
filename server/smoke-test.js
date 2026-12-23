@@ -58,7 +58,7 @@ try {
   await admin0('POST', '/auth/login', { username: 'admin', password: 'Admin@123' });
   const tp = client();
   const tpLogin = await tp('POST', '/auth/login', { username: 'tp.minh', password: 'Tp@12345' });
-  ok(JSON.stringify(tpLogin.body.user.modules) === '["recruitment"]', 'trưởng phòng chỉ có module tuyển dụng');
+  ok(JSON.stringify(tpLogin.body.user.modules) === '["recruitment","requests"]', 'trưởng phòng có module tuyển dụng và đơn từ');
   for (const url of ['/dashboard', '/attendance', '/payroll', '/training', '/employees', '/users', '/reports']) {
     ok((await tp('GET', url)).status === 403, `trưởng phòng bị chặn ${url}`);
   }
@@ -253,9 +253,14 @@ try {
   const q = (await hr('GET', '/requests?status=pending')).body;
   ok(q.pending >= 1 && q.rows.every((x) => x.status === 'pending'), 'HR xem danh sách đơn chờ duyệt');
   const target = q.rows.find((x) => x.kind === 'leave');
-  ok((await tp('GET', '/requests')).status === 403, 'trưởng phòng không vào được Đơn từ');
+  const tpList = (await tp('GET', '/requests')).body;
+  ok(tpList.rows.length > 0 && tpList.rows.every((x) => x.department === 'Kỹ thuật'), 'trưởng phòng chỉ thấy đơn phòng mình');
+  ok((await tp('PUT', '/requests/quota', { annualDays: 30 })).status === 403, 'trưởng phòng không đổi được số ngày phép năm');
+  ok((await other('GET', '/requests')).body.rows.every((x) => x.department !== 'Kỹ thuật'), 'trưởng phòng khác không thấy đơn phòng Kỹ thuật');
+  ok((await other('POST', `/requests/${target.id}/approve`)).status === 404, 'trưởng phòng khác không duyệt được đơn phòng khác');
+  ok((await tp('GET', '/notifications')).body.items.some((x) => x.title.startsWith('Đơn mới')), 'trưởng phòng nhận thông báo đơn mới của phòng mình');
   ok((await hr('POST', `/requests/${target.id}/reject`, {})).status === 400, 'từ chối phải ghi lý do');
-  ok((await hr('POST', `/requests/${target.id}/approve`)).body.status === 'approved', 'HR duyệt đơn');
+  ok((await tp('POST', `/requests/${target.id}/approve`, { note: 'OK' })).body.status === 'approved', 'trưởng phòng duyệt đơn của phòng mình');
   ok((await hr('POST', `/requests/${target.id}/approve`)).status === 409, 'đơn đã xử lý không duyệt lại được');
   ok((await nv('GET', '/notifications')).body.items.some((x) => x.title.includes('đã được duyệt')), 'nhân viên nhận thông báo kết quả');
   ok((await nv('POST', `/me/requests/${target.id}/cancel`)).status === 409, 'đơn đã duyệt thì không tự hủy được');

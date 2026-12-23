@@ -80,7 +80,7 @@ try {
 
   const PAGES = {
     admin: ['/tong-quan', '/cham-cong', '/tuyen-dung', '/luong', '/dao-tao', '/ho-so', '/don-tu', '/bao-cao', '/tai-khoan', '/huong-dan'],
-    'tp.minh': ['/tuyen-dung', '/huong-dan'],
+    'tp.minh': ['/tuyen-dung', '/don-tu', '/huong-dan'],
     'nv.demo': ['/ca-nhan', '/huong-dan'],
   };
   const PASS = { admin: 'Admin@123', 'tp.minh': 'Tp@12345', 'nv.demo': 'Nv@12345' };

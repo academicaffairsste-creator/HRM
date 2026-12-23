@@ -11,7 +11,7 @@ import { fileSize } from '../lib/format.js';
 const ROLE_NOTE = {
   admin: 'Toàn quyền, kể cả quản lý tài khoản',
   hr: 'Tất cả mục HR, trừ quản lý tài khoản',
-  manager: 'Chỉ mục Tuyển dụng của phòng mình',
+  manager: 'Tuyển dụng và duyệt đơn nghỉ phép / làm thêm giờ, chỉ của phòng mình',
   employee: 'Chỉ xem phiếu lương, công và gửi đơn của chính mình',
 };
 

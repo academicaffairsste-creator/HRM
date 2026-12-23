@@ -81,8 +81,11 @@ const SELECT = `SELECT r.*, e.code, e.full_name, e.department, u.full_name AS re
 export const loadRequest = (id) => get(`${SELECT} WHERE r.id = ?`, Number(id));
 export const listRequests = (where = '', ...p) => all(`${SELECT} ${where} ORDER BY r.created_at DESC, r.id DESC`, ...p).map(requestView);
 
-export function notifyHR(title, body) {
-  for (const u of all("SELECT id FROM users WHERE active = 1 AND role IN ('admin','hr')")) notify(u.id, { title, body, link: '/don-tu' });
+/** Báo cho HR và trưởng phòng của phòng người gửi đơn. */
+export function notifyHR(title, body, department = null) {
+  for (const u of all("SELECT id FROM users WHERE active = 1 AND (role IN ('admin','hr') OR (role = 'manager' AND department = ?))", department ?? '')) {
+    notify(u.id, { title, body, link: '/don-tu' });
+  }
 }
 export function notifyEmployee(employeeId, title, body) {
   for (const u of all('SELECT id FROM users WHERE active = 1 AND employee_id = ?', employeeId)) notify(u.id, { title, body, link: '/ca-nhan' });

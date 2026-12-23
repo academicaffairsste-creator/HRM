@@ -11,7 +11,7 @@ npm install
 npm run dev      # API :3001 + Vite :5173 (proxy /api) → mở http://localhost:5173
 npm run build    # build client vào dist/
 npm start        # 1 tiến trình phục vụ cả API lẫn dist/ tại http://localhost:3001
-npm run check    # smoke test end-to-end trên DB tạm (136 kiểm tra, gồm phân quyền, bảo mật, sao lưu, đơn từ, vào/nghỉ việc, tuyển dụng → nhân viên)
+npm run check    # smoke test end-to-end trên DB tạm (140 kiểm tra, gồm phân quyền, bảo mật, sao lưu, đơn từ, vào/nghỉ việc, tuyển dụng → nhân viên)
 npm run check:ui # kiểm tra giao diện trên Edge/Chrome thật (cần npm run build trước): mọi trang × 3 vai trò × máy tính/iPhone, bàn phím, độ tương phản
 npm run seed     # XÓA toàn bộ dữ liệu và tạo lại dữ liệu mẫu
 ```
@@ -63,11 +63,11 @@ data/               DB + file upload (gitignored)
 ## Quy tắc khi sửa code
 
 - **Phân quyền nằm ở server.** `MODULES` trong `server/auth.js` là nguồn duy nhất. Mọi router mới phải gắn sau `requireModule('<module>')` trong `server/index.js`. Client chỉ ẩn/hiện theo `user.modules` từ `/api/auth/me`, không tự quyết định quyền.
-- **Trưởng phòng (`manager`) chỉ vào Tuyển dụng, và chỉ thấy phòng của mình.** Trong `routes/recruitment.js`, mọi truy vấn phải lọc theo `department`/`requester_id` cho manager, và manager luôn tạo yêu cầu cho chính phòng mình (server ép giá trị này). Thêm tính năng cho manager thì thêm kiểm tra vào `npm run check`.
+- **Trưởng phòng (`manager`) chỉ vào Tuyển dụng và Đơn từ, và chỉ thấy phòng của mình.** Trong `routes/recruitment.js` và `routes/requests.js`, mọi truy vấn phải lọc theo `department` (và `requester_id` ở tuyển dụng) cho manager; manager luôn tạo yêu cầu tuyển dụng cho chính phòng mình (server ép giá trị này). Manager duyệt được đơn nghỉ phép / làm thêm của phòng mình nhưng không đổi số ngày phép năm. Thêm tính năng cho manager thì thêm kiểm tra vào `npm run check`.
 - Luồng tuyển dụng có trạng thái cố định: `draft → submitted → jd_draft → jd_pending → recruiting → closed` (+ `jd_rejected`). Sơ đồ ở đầu `routes/recruitment.js`; đổi luồng thì sửa cả CHECK constraint trong `db.js`.
 - **Ứng viên** (`server/routes/candidates.js`): HR quản lý; trưởng phòng chỉ xem/duyệt CV của phòng mình đã được HR gửi. Giai đoạn `new → sent → approved|rejected → invited`. Sàng lọc ở `server/screening.js`, thư mời ở `server/interview-letter.js`. CV PDF được đọc ở server (`server/cv-parser.js`) và lưu vào bảng `dim_candidate`; thiếu thông tin thì để NULL, không suy đoán. PDF scan chưa đọc được (không có OCR).
 - **Nhân viên (`employee`)** chỉ có module `me` (`/ca-nhan`): `routes/me.js` luôn lấy hồ sơ từ `users.employee_id` của tài khoản, không bao giờ nhận mã nhân viên từ client; chỉ thấy phiếu lương đã được HR gửi. Mỗi hồ sơ có tối đa một tài khoản. Thêm API cho vai trò này thì thêm kiểm tra vào `npm run check`.
-- **Đơn từ** (bảng `requests`, `leave.js`): nhân viên gửi đơn nghỉ phép / làm thêm giờ, **HR/admin duyệt** (module `requests`, `/don-tu`); chưa có luồng trưởng phòng duyệt (muốn thêm phải sửa quy tắc "trưởng phòng chỉ vào Tuyển dụng"). Đơn đã duyệt chỉ để đối chiếu khi chốt công, không tự ghi vào chấm công hay lương. Phép năm mặc định 12 ngày (`settings` `leave.annualDays`).
+- **Đơn từ** (bảng `requests`, `leave.js`): nhân viên gửi đơn nghỉ phép / làm thêm giờ, **HR/admin hoặc trưởng phòng của phòng đó duyệt** (module `requests`, `/don-tu`), ai duyệt trước thì có hiệu lực. Đơn đã duyệt chỉ để đối chiếu khi chốt công, không tự ghi vào chấm công hay lương. Phép năm mặc định 12 ngày (`settings` `leave.annualDays`).
 - **Vào / nghỉ việc**: tab "Vào / nghỉ việc" trong hồ sơ (`checklist_items`). "Hoàn tất nghỉ việc" (`POST /employees/:id/offboard`) cần xong hết danh sách, đặt `status='left'` + `leave_date` và khóa tài khoản đăng nhập gắn với hồ sơ.
 - **Tuyển dụng sau phỏng vấn** (`candidates.js`): `invited → passed|failed → offered → accepted|declined → hired`. `hire` tạo hồ sơ nhân viên (lương cơ bản = lương offer, vào làm = ngày offer) và danh sách vào làm. Mức lương offer và nhận xét phỏng vấn chỉ HR thấy.
 - **Phiếu lương**: mẫu HTML ở `server/payslip-html.js`, PDF đính kèm tạo bằng Edge/Chrome (`server/pdf.js`). Địa chỉ mẫu `@renova.vn` không bao giờ gửi thật.

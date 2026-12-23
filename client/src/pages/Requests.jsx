@@ -30,8 +30,8 @@ export default function Requests() {
 
   return (
     <>
-      <PageHead title="Đơn từ" sub="Đơn nghỉ phép và làm thêm giờ do nhân viên gửi">
-        {quota !== undefined && tab !== 'summary' && (
+      <PageHead title="Đơn từ" sub="Đơn nghỉ phép và làm thêm giờ của nhân viên">
+        {quota !== undefined && list.data?.canQuota && tab !== 'summary' && (
           <form className="row" style={{ gap: 6 }} onSubmit={saveQuota} key={quota}>
             <span className="muted">Phép năm</span>
             <input name="days" type="number" min="0" max="40" step="0.5" defaultValue={quota} style={{ width: 70 }} aria-label="Số ngày phép năm" />

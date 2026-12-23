@@ -45,7 +45,7 @@ r.post('/requests', (req, res) => {
   const row = checkRequest(req.emp.id, kind, req.body);
   const id = insertRequest(req.emp.id, row);
   const x = loadRequest(id);
-  notifyHR(`Đơn mới: ${req.emp.full_name}`, `${describe(x)}${x.reason ? `\nLý do: ${x.reason}` : ''}`);
+  notifyHR(`Đơn mới: ${req.emp.full_name}`, `${describe(x)}${x.reason ? `\nLý do: ${x.reason}` : ''}`, req.emp.department);
   res.status(201).json(listRequests('WHERE r.id = ?', id)[0]);
 });
 
