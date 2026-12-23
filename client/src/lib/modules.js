@@ -7,6 +7,7 @@ export const MODULES = [
   { key: 'payroll', path: '/luong', label: 'Lương' },
   { key: 'training', path: '/dao-tao', label: 'Đào tạo' },
   { key: 'profiles', path: '/ho-so', label: 'Hồ sơ' },
+  { key: 'reports', path: '/bao-cao', label: 'Báo cáo' },
   { key: 'accounts', path: '/tai-khoan', label: 'Tài khoản' },
 ];
 

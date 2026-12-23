@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { api } from '../lib/api.js';
+import Icon from './Icon.jsx';
 
 const ago = (t) => {
   const s = (Date.now() - new Date(t.replace(' ', 'T') + 'Z').getTime()) / 1000;
@@ -42,7 +43,7 @@ export default function Bell() {
   return (
     <div className="me" ref={ref}>
       <button className="me-btn bell" onClick={() => { setOpen((o) => !o); if (!open) load(); }} aria-label={`Thông báo, ${data.unread} chưa đọc`} aria-expanded={open}>
-        <span style={{ fontSize: 16 }}>🔔</span>
+        <Icon name="bell" size={18} />
         <AnimatePresence>
           {data.unread > 0 && (
             <motion.span key={data.unread} className="badge" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}

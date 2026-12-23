@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import { homePath } from '../lib/modules.js';
 import { EASE, Rise, Stagger } from '../components/ui.jsx';
+import { BrandMark, Wordmark } from '../components/Brand.jsx';
 
 // Tài khoản mẫu để chạy thử. XÓA danh sách này trước khi cho người thật dùng.
 const DEMO = [
@@ -46,9 +47,9 @@ export default function Login() {
         transition={{ duration: 0.6, ease: EASE }}>
         <div className="login-art">
           <div className="arch-deco" />
-          <div className="sub" style={{ color: '#e9e3cf', position: 'relative' }}>Renova ✦ HR</div>
+          <div className="sub" style={{ color: '#e9e3cf', position: 'relative' }}>Quản lý nhân sự</div>
           <div style={{ position: 'relative' }}>
-            <div className="big">HR</div>
+            <span className="brand-mark"><BrandMark size={64} /></span><Wordmark />
             <div style={{ marginTop: 12, lineHeight: 1.6, color: '#d6dccb' }}>Một nơi cho mọi tác vụ HR,<br />từ tuyển người đến trả lương.</div>
           </div>
         </div>

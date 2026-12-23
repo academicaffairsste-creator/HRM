@@ -33,6 +33,13 @@ export function million(vnd) {
   if (!vnd) return '—';
   return (vnd / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tr';
 }
+/** Số tiền rút gọn cho trục biểu đồ: 1,2 tỷ / 850 tr / 0. */
+export function compactVnd(v) {
+  if (!v) return '0';
+  if (Math.abs(v) >= 1e9) return (v / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' tỷ';
+  return (v / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 0 }) + ' tr';
+}
+
 export const vnd = (n) => (n ?? 0).toLocaleString('vi-VN') + ' đ';
 export const num = (n, digits = 1) => (n ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: digits });
 

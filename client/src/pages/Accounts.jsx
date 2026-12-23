@@ -3,6 +3,8 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { ROLE_LABEL } from '../lib/modules.js';
 import { Loading, Modal, PageHead, useLoad, useToast } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
+import { EmptyState, ErrorState } from '../components/States.jsx';
 
 const ROLE_NOTE = {
   admin: 'Toàn quyền, kể cả quản lý tài khoản',
@@ -73,7 +75,7 @@ export default function Accounts() {
               <tbody>{outbox.data.map((m) => (
                 <tr key={m.id} title={m.body ?? ''}><td className="muted">{m.created_at}</td><td><span className="tg n">{m.kind}</span></td><td>{m.to_email}</td><td>{m.subject}</td><td>{{ sent: <span className="tg g">Đã gửi</span>, failed: <span className="tg" title={m.error ?? ''}>Lỗi</span>, logged: <span className="tg n">Chỉ ghi nhật ký</span> }[m.status] ?? <span className="tg n">Đang chờ</span>}</td></tr>
               ))}</tbody>
-            </table>{outbox.data.length === 0 && <div className="empty">Chưa có email nào.</div>}</div>
+            </table>{outbox.data.length === 0 && <EmptyState>Chưa có email nào.</EmptyState>}</div>
           )}
         </div>
       )}
@@ -104,7 +106,7 @@ function UserForm({ user, self, onClose, onSaved }) {
   return (
     <Modal open onClose={onClose} label="Tài khoản">
       <form className="col" onSubmit={save}>
-        <div className="row between"><h2>{user ? 'Sửa tài khoản' : 'Cấp tài khoản mới'}</h2><button type="button" className="x" onClick={onClose} aria-label="Đóng">✕</button></div>
+        <div className="row between"><h2>{user ? 'Sửa tài khoản' : 'Cấp tài khoản mới'}</h2><button type="button" className="x" onClick={onClose} aria-label="Đóng"><Icon name="close" size={16} /></button></div>
         <label className="field"><div className="fl">Tên đăng nhập</div><input value={f.username} onChange={set('username')} disabled={!!user} required autoComplete="off" /></label>
         <label className="field"><div className="fl">Họ tên</div><input value={f.fullName} onChange={set('fullName')} required /></label>
         <label className="field"><div className="fl">Email (nhận thông báo)</div><input type="email" value={f.email} onChange={set('email')} /></label>

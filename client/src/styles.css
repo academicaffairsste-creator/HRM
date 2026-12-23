@@ -26,6 +26,7 @@
   --danger: #a44a3f;
   --accent: #4a5a45;      /* sage khi dùng làm chữ/viền */
   --on-sage: #f7f3ec;     /* chữ trên nền sage */
+  --on-sage-warm: #ecd9c8; /* nhấn ấm trên nền sage (chữ nova) */
   --text-2: #555555;
   --tag-ink: #3b4837;
   --input: #ffffff;
@@ -331,7 +332,7 @@ hr.sep { border: 0; border-top: 1px dashed var(--line-2); margin: 4px 0; width: 
   /* Bố cục xếp dọc */
   .stack-md { flex-direction: column; align-items: stretch !important; }
   .grid4, .grid3 { grid-template-columns: 1fr; }
-  .dash .grid4 { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid4 { grid-template-columns: 1fr 1fr; gap: 10px; }
   .dash .grid4 .ic { display: none; }
   .dash .hero .hero-art { height: 120px; }
   .dash .main-row { flex: none; }
@@ -371,3 +372,48 @@ hr.sep { border: 0; border-top: 1px dashed var(--line-2); margin: 4px 0; width: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }
 }
+
+/* ── Icon, thương hiệu, trạng thái, bảng, biểu đồ ───────────── */
+.icn { flex: none; vertical-align: middle; }
+.icn.inline { vertical-align: -3px; margin-right: 5px; }
+.ic .icn { width: 55%; height: 55%; }
+.x .icn { display: block; }
+.wordmark { font-weight: 700; letter-spacing: -.5px; }
+.wordmark span { color: var(--terra); }
+.lg { flex-direction: column; gap: 6px; align-content: center; }
+.lg .brand-mark { color: var(--on-sage); }
+.lg .wordmark { font-size: 15px; color: var(--on-sage); letter-spacing: 0; }
+.lg .wordmark span { color: var(--on-sage-warm); }
+.login-art .wordmark { font-size: 84px; line-height: 1; letter-spacing: -3px; color: var(--on-sage); }
+.login-art .wordmark span { color: var(--on-sage-warm); }
+.login-art .brand-mark { color: var(--on-sage); margin-bottom: 14px; display: block; }
+
+.state { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.state-ic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--sage-tint); color: var(--accent); }
+.state.err .state-ic { background: var(--terra-tint); color: var(--terra-ink); }
+.state-title { font-weight: 700; color: var(--ink); }
+
+th.sortable { padding: 0; }
+.th-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; padding: 8px 10px; width: 100%; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; white-space: nowrap; }
+th.r .th-btn { justify-content: flex-end; }
+.th-btn:hover, .th-btn:focus-visible { color: var(--ink); }
+.sort-ic { opacity: .35; } .sort-ic.on { opacity: 1; color: var(--accent); }
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 4px 4px; }
+
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.chart { width: 100%; height: auto; display: block; }
+.ch-grid { stroke: var(--line-3); stroke-width: 1; }
+.ch-axis { fill: var(--muted-2); font-size: 11px; font-family: var(--sans); }
+.ch-val { fill: var(--ink); font-size: 11px; font-weight: 700; font-family: var(--sans); }
+.legend { display: flex; gap: 16px; justify-content: center; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.barlist { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
+.bl-row { display: grid; grid-template-columns: 120px 1fr auto; align-items: center; gap: 10px; font-size: 12px; }
+.bl-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.bl-track { height: 12px; background: var(--line-3); border-radius: 8px; overflow: hidden; }
+.bl-fill { display: block; height: 100%; background: var(--sage-mid); border-radius: 8px; }
+.bl-val { font-weight: 700; white-space: nowrap; } .bl-val small { font-weight: 400; color: var(--muted-2); }
+@media (max-width: 1000px) { .grid2 { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .ch-axis, .ch-val { font-size: 17px; } .bl-row { grid-template-columns: 84px 1fr auto; } }
+.icn.after { margin-left: 6px; vertical-align: -3px; }
+.lg { padding-top: 6px; }

@@ -9,6 +9,7 @@ import { longDate, initials } from '../lib/format.js';
 import { EASE } from './ui.jsx';
 import ChangePassword from './ChangePassword.jsx';
 import Bell from './Bell.jsx';
+import { BrandMark, Wordmark } from './Brand.jsx';
 
 /**
  * While a page is animating out, keep rendering its last outlet instead of
@@ -45,7 +46,7 @@ export default function Layout() {
   return (
     <div className="app">
       <aside className="sd">
-        <div className="lg">HR</div>
+        <div className="lg"><span className="brand-mark"><BrandMark size={42} /></span><Wordmark /></div>
         <nav className="nav" aria-label="Điều hướng chính">
           {mods.map((m, i) => (
             <NavLink key={m.key} to={m.path} className={({ isActive }) => `ni ${isActive ? 'on' : ''} ${overflow && i >= 4 ? 'extra' : ''}`}>
@@ -78,7 +79,7 @@ export default function Layout() {
 
       <main className="mn" ref={main}>
         <div className="top">
-          <span className="brand">HR · Renova ✦</span>
+          <span className="brand">Nhân sự · Renova</span>
           <div className="row" style={{ gap: 14 }}>
             <ThemeToggle className="only-phone" />
             <span className="date">{longDate()}</span>

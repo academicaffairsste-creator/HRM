@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { vnDate } from '../lib/format.js';
 import Candidates from '../components/Candidates.jsx';
 import { Dialog, EASE, Loading, Modal, PageHead, Rise, Stagger, useLoad, useToast } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
 
 export const STATUS = {
   draft: ['Nháp', 'n'],
@@ -229,7 +230,7 @@ function RequestDetail({ req, user, isHR, onSaved, onDeleted }) {
             <JdView req={req} user={user} isHR={isHR} onSaved={onSaved} />
           </div>
         )}
-      <Dialog open={confirmDel} icon="✕" title="Xóa yêu cầu?" onClose={() => setConfirmDel(false)} onConfirm={del} confirmLabel="Xóa">
+      <Dialog open={confirmDel} icon="trash" title="Xóa yêu cầu?" onClose={() => setConfirmDel(false)} onConfirm={del} confirmLabel="Xóa">
         Yêu cầu tuyển {req.position} sẽ bị xóa vĩnh viễn.
       </Dialog>
     </div>
@@ -287,15 +288,15 @@ function JdEditor({ req, onSaved }) {
         <button className="bt2" onClick={() => {
           if ((f.description || f.requirements) && !window.confirm('Thay nội dung JD hiện tại bằng bản gợi ý?')) return;
           setF(suggest(req)); toast('Đã tạo JD từ yêu cầu của trưởng phòng. Bạn có thể chỉnh sửa trước khi gửi.');
-        }}>✦ Gợi ý tạo JD</button>
+        }}><Icon name="spark" size={16} inline />Gợi ý tạo JD</button>
       </div>
-      {req.status === 'jd_rejected' && req.reviewNote && <div className="note">↩ Trưởng phòng yêu cầu sửa: “{req.reviewNote}”</div>}
-      {!f.description && !f.requirements && <div className="note">Bấm <b>✦ Gợi ý tạo JD</b> để tạo bản JD từ mô tả của trưởng phòng, sau đó chỉnh sửa trước khi gửi.</div>}
+      {req.status === 'jd_rejected' && req.reviewNote && <div className="note"><Icon name="undo" size={16} inline />Trưởng phòng yêu cầu sửa: “{req.reviewNote}”</div>}
+      {!f.description && !f.requirements && <div className="note">Bấm <b><Icon name="spark" size={16} inline />Gợi ý tạo JD</b> để tạo bản JD từ mô tả của trưởng phòng, sau đó chỉnh sửa trước khi gửi.</div>}
       <label className="field"><div className="fl">Mô tả công việc</div><textarea rows={7} value={f.description} onChange={set('description')} /></label>
       <label className="field"><div className="fl">Yêu cầu ứng viên</div><textarea rows={5} value={f.requirements} onChange={set('requirements')} /></label>
       <label className="field"><div className="fl">Quyền lợi</div><textarea rows={5} value={f.benefits} onChange={set('benefits')} /></label>
       <div className="row between wrap">
-        <span className="muted">🔔 Khi gửi JD, trưởng phòng {req.requesterName} nhận thông báo trong app và email{req.requesterEmail ? ` (${req.requesterEmail})` : ''}.</span>
+        <span className="muted"><Icon name="bell" size={14} inline />Khi gửi JD, trưởng phòng {req.requesterName} nhận thông báo trong app và email{req.requesterEmail ? ` (${req.requesterEmail})` : ''}.</span>
         <div className="row">
           <button className="bt2" onClick={() => save(false)} disabled={busy}>Lưu nháp</button>
           <button className="btn" onClick={() => setAsk(true)} disabled={busy || !f.description.trim() || !f.requirements.trim()}>Gửi JD</button>
@@ -324,7 +325,7 @@ function JdView({ req, user, isHR, onSaved }) {
   if (!req.jdDescription && !req.jdRequirements) {
     return (
       <div className="card col fx" style={{ justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
-        <div className="ic bg-terra">✎</div>
+        <div className="ic bg-terra"><Icon name="edit" /></div>
         <h3>{req.status === 'draft' ? 'Yêu cầu đang ở dạng nháp' : 'TA đang soạn JD'}</h3>
         <div className="muted">{req.status === 'draft' ? 'Bấm “Sửa yêu cầu” rồi “Gửi cho TA” khi sẵn sàng.' : 'Bạn sẽ nhận email khi JD sẵn sàng để duyệt.'}</div>
       </div>
@@ -344,8 +345,8 @@ function JdView({ req, user, isHR, onSaved }) {
       <div className="row end wrap">
         {canReview && (
           <>
-            <button className="bt2" onClick={() => setReject(true)} disabled={busy}>↩ Yêu cầu sửa</button>
-            <button className="btn" disabled={busy} onClick={() => act('approve', {}, { title: 'Đã duyệt JD', body: `JD ${req.position} đã được duyệt. Team TA sẽ bắt đầu đăng tuyển.` })}>✓ Duyệt JD</button>
+            <button className="bt2" onClick={() => setReject(true)} disabled={busy}><Icon name="undo" size={16} inline />Yêu cầu sửa</button>
+            <button className="btn" disabled={busy} onClick={() => act('approve', {}, { title: 'Đã duyệt JD', body: `JD ${req.position} đã được duyệt. Team TA sẽ bắt đầu đăng tuyển.` })}><Icon name="check" size={16} inline />Duyệt JD</button>
           </>
         )}
         {req.status === 'jd_pending' && !canReview && <span className="tg">Chờ trưởng phòng {req.department} duyệt</span>}

@@ -13,6 +13,7 @@ import Training from './pages/Training.jsx';
 import Profiles from './pages/Profiles.jsx';
 import ProfileDetail from './pages/ProfileDetail.jsx';
 import Accounts from './pages/Accounts.jsx';
+import Reports from './pages/Reports.jsx';
 
 /** Route guard: the module must be in the user's server-issued module list. */
 function Guard({ module, children }) {
@@ -58,6 +59,7 @@ function AppRoutes() {
             <Route path="/dao-tao" element={<Guard module="training"><Training /></Guard>} />
             <Route path="/ho-so" element={<Guard module="profiles"><Profiles /></Guard>} />
             <Route path="/ho-so/:id" element={<Guard module="profiles"><ProfileDetail /></Guard>} />
+            <Route path="/bao-cao" element={<Guard module="reports"><Reports /></Guard>} />
             <Route path="/tai-khoan" element={<Guard module="accounts"><Accounts /></Guard>} />
           </Route>
           <Route path="*" element={<Navigate to={user ? homePath(user) : '/dang-nhap'} replace />} />

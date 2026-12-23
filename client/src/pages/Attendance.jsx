@@ -5,6 +5,8 @@ import { periodRange, shiftPeriod, num } from '../lib/format.js';
 import { readTable, guessColumn, toIsoDate, toMinutes, TEMPLATES } from '../lib/sheet.js';
 import { CODE_LEGEND, downloadMonthlyTemplate, readMonthlyFiles } from '../lib/attendanceSheet.js';
 import { Dialog, EASE, FileDrop, Loading, PageHead, Stepper, useLoad, useToast } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
+import { EmptyState, ErrorState } from '../components/States.jsx';
 
 const FIELDS = [
   { key: 'code', label: 'Mã NV', hints: ['Mã NV', 'Mã nhân viên', 'Employee ID', 'AC-No', 'Mã N.Viên', 'ID', 'Mã'], required: true },
@@ -75,7 +77,7 @@ export default function Attendance() {
               {(depts.data ?? []).map((d) => <option key={d}>{d}</option>)}
             </select>
             <button className={`btn ${data?.locked ? '' : 'tc'}`} onClick={() => setConfirmLock(true)} disabled={!data}>
-              {data?.locked ? '🔒 Đã khóa kỳ' : 'Khóa kỳ công'}
+              {data?.locked ? <><Icon name="lock" size={16} inline />Đã khóa kỳ</> : 'Khóa kỳ công'}
             </button>
           </div>
         </div>
@@ -94,12 +96,12 @@ export default function Attendance() {
                 ))}
               </tbody>
             </table>
-            {data?.rows.length === 0 && <div className="empty">Chưa có dữ liệu chấm công cho kỳ này. Import file từ máy chấm công ở trên.</div>}
+            {data?.rows.length === 0 && <EmptyState>Chưa có dữ liệu chấm công cho kỳ này. Import file từ máy chấm công ở trên.</EmptyState>}
           </div>
         )}
       </div>
 
-      <Dialog open={confirmLock} icon="🔒" title={data?.locked ? 'Mở khóa kỳ công?' : 'Khóa kỳ công?'} onClose={() => setConfirmLock(false)} onConfirm={toggleLock}
+      <Dialog open={confirmLock} icon="lock" title={data?.locked ? 'Mở khóa kỳ công?' : 'Khóa kỳ công?'} onClose={() => setConfirmLock(false)} onConfirm={toggleLock}
         confirmLabel={data?.locked ? 'Mở khóa' : 'Khóa kỳ'}>
         {data?.locked
           ? 'Mở khóa cho phép import lại và chỉnh sửa dữ liệu chấm công của kỳ này.'
@@ -173,7 +175,7 @@ function ImportWizard({ period, locked, onSaved }) {
   return (
     <div className="card col">
       <Stepper steps={['Tải file', 'Ghép cột', 'Kiểm tra']} current={step} />
-      {locked && <div className="note">🔒 Kỳ này đã khóa. Mở khóa ở bảng tổng hợp bên dưới nếu cần import lại.</div>}
+      {locked && <div className="note"><Icon name="lock" size={16} inline />Kỳ này đã khóa. Mở khóa ở bảng tổng hợp bên dưới nếu cần import lại.</div>}
       <AnimatePresence mode="wait" initial={false}>
         {step === 0 && (
           <motion.div key="s0" className="row stack-md" {...slide}>
@@ -205,8 +207,8 @@ function ImportWizard({ period, locked, onSaved }) {
             </div>
             <Preview sheet={sheet} />
             <div className="row end">
-              <button className="bt2" onClick={restart}>← Lại</button>
-              <button className="btn" onClick={runCheck} disabled={busy || locked}>{busy ? 'Đang kiểm tra…' : 'Kiểm tra →'}</button>
+              <button className="bt2" onClick={restart}><Icon name="arrowLeft" size={16} inline />Lại</button>
+              <button className="btn" onClick={runCheck} disabled={busy || locked}>{busy ? 'Đang kiểm tra…' : <>Kiểm tra<Icon name="arrowRight" size={16} className="after" /></>}</button>
             </div>
           </motion.div>
         )}
@@ -218,13 +220,13 @@ function ImportWizard({ period, locked, onSaved }) {
                 {check.exceptions ? <span className="tg">{check.exceptions} ngoại lệ</span> : <span className="tg g">Không có ngoại lệ</span>}
                 {check.exceptions ? ' (thiếu giờ vào/ra) cần xử lý trước khi khóa kỳ' : ''}
               </div>
-              {check.saved ? <span className="ok-text">✓ Đã lưu vào kỳ</span> : null}
+              {check.saved ? <span className="ok-text"><Icon name="check" size={16} inline />Đã lưu vào kỳ</span> : null}
             </div>
             {(check.unknownCount > 0 || check.outOfPeriod > 0 || check.invalid > 0) && (
               <div className="note">
-                {check.unknownCount > 0 && <div>⚠ {check.unknownCount} mã NV không có trong hồ sơ: {check.unknownCodes.join(', ')}</div>}
-                {check.outOfPeriod > 0 && <div>⚠ {check.outOfPeriod} dòng ngoài kỳ {periodRange(period)} đã bỏ qua</div>}
-                {check.invalid > 0 && <div>⚠ {check.invalid} dòng thiếu mã NV hoặc ngày không hợp lệ</div>}
+                {check.unknownCount > 0 && <div><Icon name="alert" size={14} inline />{check.unknownCount} mã NV không có trong hồ sơ: {check.unknownCodes.join(', ')}</div>}
+                {check.outOfPeriod > 0 && <div><Icon name="alert" size={14} inline />{check.outOfPeriod} dòng ngoài kỳ {periodRange(period)} đã bỏ qua</div>}
+                {check.invalid > 0 && <div><Icon name="alert" size={14} inline />{check.invalid} dòng thiếu mã NV hoặc ngày không hợp lệ</div>}
               </div>
             )}
             <div className="row end">
@@ -351,7 +353,7 @@ function MonthlyImport({ period, onSaved }) {
             <button className="bt2" onClick={() => { setSheets(null); setCheck(null); }}>Bỏ</button>
             <button className="bt2" onClick={() => run(true)} disabled={busy || !chosen.length}>Kiểm tra</button>
             <button className="btn" onClick={() => run(false)} disabled={busy || !check || check.saved}>
-              {check?.saved ? '✓ Đã lưu' : `Lưu ${chosen.length} tháng vào chấm công`}
+              {check?.saved ? <><Icon name="check" size={16} inline />Đã lưu</> : `Lưu ${chosen.length} tháng vào chấm công`}
             </button>
           </div>
         </>

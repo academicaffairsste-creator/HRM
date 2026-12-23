@@ -42,6 +42,12 @@ const ICONS = {
     <circle className="tint" cx="8.800" cy="10.500" r="2.200" />
     <path d="M5.800 16c.4-1.700 1.600-2.500 3-2.500s2.600.8 3 2.500M14.500 10h3.500M14.500 14h3.500" />
   </>,
+  // Báo cáo: biểu đồ cột
+  reports: <>
+    <rect className="tint" x="3.5" y="11" width="4.5" height="9.5" rx="1.6" />
+    <rect x="9.8" y="4" width="4.5" height="16.5" rx="1.6" />
+    <rect className="tint" x="16.1" y="8" width="4.5" height="12.5" rx="1.6" />
+  </>,
   // Tài khoản: khiên có ổ khóa
   accounts: <>
     <path className="tint" d="M12 3 4.500 6v5.500c0 4.600 3.100 8 7.500 9.500 4.400-1.500 7.500-4.900 7.500-9.500V6z" />

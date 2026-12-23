@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { vnDate } from '../lib/format.js';
 import { Dialog, FileDrop, Loading, Modal, useLoad, useToast } from './ui.jsx';
+import Icon from './Icon.jsx';
+import { EmptyState, ErrorState } from './States.jsx';
 
 const FIELDS = [
   ['fullName', 'Họ tên'], ['email', 'Email'], ['phone', 'Điện thoại'], ['dob', 'Ngày sinh', 'date'], ['gender', 'Giới tính'],
@@ -92,7 +94,7 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
                   {group.map((c, i) => (
                     <tr key={c.id}>
                       <td>{selectable(c) && <input type="checkbox" style={{ width: 'auto' }} checked={picked.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Chọn ${c.fullName ?? c.fileName}`} />}</td>
-                      <td><b>{i + 1}. {c.fullName ?? c.fileName}</b><div className="muted">{[c.phone, c.email].filter(Boolean).join(' · ')}</div>{c.parseNote && <div className="muted">⚠ {c.parseNote}</div>}</td>
+                      <td><b>{i + 1}. {c.fullName ?? c.fileName}</b><div className="muted">{[c.phone, c.email].filter(Boolean).join(' · ')}</div>{c.parseNote && <div className="muted"><Icon name="alert" size={14} inline />{c.parseNote}</div>}</td>
                       <td>{c.position}<div className="muted">{c.yearsExperience !== null ? `${c.yearsExperience} năm` : ''}</div></td>
                       <td style={{ maxWidth: 220 }}>
                         {c.score === null ? '—' : <b>{c.score}%</b>}
@@ -114,12 +116,12 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
                       <td className="r">
                         <div className="row end wrap" style={{ gap: 6 }}>
                           {isHR && !closed && ['approved', 'invited'].includes(c.stage) && (
-                            <button className="btn" onClick={() => setInviting(c)}>✉ {c.stage === 'invited' ? 'Gửi lại thư' : 'Gửi Interview Letter'}</button>
+                            <button className="btn" onClick={() => setInviting(c)}><Icon name="mail" size={16} inline />{c.stage === 'invited' ? 'Gửi lại thư' : 'Gửi Interview Letter'}</button>
                           )}
                           <button className="bt2 sm" onClick={() => setViewing(c)}>Chi tiết</button>
                           <a className="bt2 sm" href={`/api/recruitment/candidates/${c.id}/file`} title={c.fileName}>CV</a>
                           {isHR && <button className="bt2 sm" onClick={() => setEditing(c)}>Sửa</button>}
-                          {isHR && <button className="bt2 sm" onClick={() => setRemoving(c)} aria-label={`Xóa ${c.fullName ?? c.fileName}`}>✕</button>}
+                          {isHR && <button className="bt2 sm" onClick={() => setRemoving(c)} aria-label={`Xóa ${c.fullName ?? c.fileName}`}><Icon name="trash" size={15} /></button>}
                         </div>
                       </td>
                     </tr>
@@ -129,7 +131,7 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
             })}
           </table>
         </div>
-      ) : <div className="empty">{isHR ? 'Chưa có CV nào.' : 'TA chưa gửi CV nào.'}</div>}
+      ) : <EmptyState>{isHR ? 'Chưa có CV nào.' : 'TA chưa gửi CV nào.'}</EmptyState>}
 
       {!closed && isHR && list.length > 0 && (
         <div className="row end">
@@ -142,8 +144,8 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
         <>
           <label className="field"><div className="fl">Ghi chú cho TA (không bắt buộc)</div><input value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <div className="row end">
-            <button className="bt2" disabled={!chosen.length || busy} onClick={() => review(false)}>✕ Không phù hợp</button>
-            <button className="btn" disabled={!chosen.length || busy} onClick={() => review(true)}>✓ Duyệt {chosen.length || ''} CV đã chọn</button>
+            <button className="bt2" disabled={!chosen.length || busy} onClick={() => review(false)}><Icon name="close" size={16} inline />Không phù hợp</button>
+            <button className="btn" disabled={!chosen.length || busy} onClick={() => review(true)}><Icon name="check" size={16} inline />Duyệt {chosen.length || ''} CV đã chọn</button>
           </div>
         </>
       )}
@@ -154,7 +156,7 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
       <Modal open={!!viewing} onClose={() => setViewing(null)} wide label="Chi tiết ứng viên">
         {viewing && (
           <>
-            <div className="row between"><h2>{viewing.fullName ?? viewing.fileName}</h2><button className="x" onClick={() => setViewing(null)} aria-label="Đóng">✕</button></div>
+            <div className="row between"><h2>{viewing.fullName ?? viewing.fileName}</h2><button className="x" onClick={() => setViewing(null)} aria-label="Đóng"><Icon name="close" size={16} /></button></div>
             {FIELDS.filter(([k]) => viewing[k] !== null && k !== 'fullName').map(([k, label]) => (
               <div key={k}><div className="fl">{label}</div><div style={{ whiteSpace: 'pre-wrap' }}>{k === 'dob' ? vnDate(viewing[k]) : viewing[k]}</div></div>
             ))}
@@ -169,7 +171,7 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
         {inviting && <InviteForm candidate={inviting} onClose={() => setInviting(null)}
           onSent={(next) => { apply(next); setInviting(null); toast('Đã gửi thư mời phỏng vấn'); }} />}
       </Modal>
-      <Dialog open={!!removing} icon="✕" title="Xóa ứng viên?" onClose={() => setRemoving(null)} confirmLabel="Xóa"
+      <Dialog open={!!removing} icon="trash" title="Xóa ứng viên?" onClose={() => setRemoving(null)} confirmLabel="Xóa"
         onConfirm={() => run(async () => { await api.del(`/recruitment/candidates/${removing.id}`); setRemoving(null); await reload(); })}>
         Thông tin và file CV của {removing?.fullName ?? removing?.fileName} sẽ bị xóa vĩnh viễn.
       </Dialog>
@@ -223,8 +225,8 @@ function InviteForm({ candidate, onClose, onSent }) {
 
   return (
     <>
-      <div className="row between"><h2>Thư mời phỏng vấn · {candidate.fullName ?? candidate.fileName}</h2><button className="x" onClick={onClose} aria-label="Đóng">✕</button></div>
-      <div className="note">☎ Gọi cho ứng viên{candidate.phone ? ` (${candidate.phone})` : ''} để chốt lịch trước khi gửi thư. Thư gửi tới: <b>{candidate.email ?? 'chưa có email'}</b></div>
+      <div className="row between"><h2>Thư mời phỏng vấn · {candidate.fullName ?? candidate.fileName}</h2><button className="x" onClick={onClose} aria-label="Đóng"><Icon name="close" size={16} /></button></div>
+      <div className="note"><Icon name="phone" size={16} inline />Gọi cho ứng viên{candidate.phone ? ` (${candidate.phone})` : ''} để chốt lịch trước khi gửi thư. Thư gửi tới: <b>{candidate.email ?? 'chưa có email'}</b></div>
       <div className="row stack-md">
         <label className="field fx"><div className="fl">Thời gian phỏng vấn *</div><input type="datetime-local" value={f.time} onChange={set('time')} /></label>
         <label className="field fx"><div className="fl">Địa điểm hoặc link *</div><input value={f.place} onChange={set('place')} placeholder="VD: Phòng họp tầng 3 / link Google Meet" /></label>
@@ -237,7 +239,7 @@ function InviteForm({ candidate, onClose, onSent }) {
         <input type="checkbox" style={{ width: 'auto' }} checked={confirmed} onChange={(e) => { setConfirmed(e.target.checked); setWarn(null); }} />
         Tôi đã gọi và ứng viên xác nhận lịch này
       </label>
-      {warn && <div className="note" role="alert">⚠ {warn}</div>}
+      {warn && <div className="note" role="alert"><Icon name="alert" size={16} inline />{warn}</div>}
       {preview && <iframe title="Xem trước thư" sandbox="" srcDoc={preview} style={{ width: '100%', height: '55vh', border: 0 }} />}
       <div className="row end">
         <button className="bt2" onClick={() => act(false)} disabled={busy}>Xem trước thư</button>
@@ -258,7 +260,7 @@ function CandidateForm({ candidate, onClose, onSaved }) {
   };
   return (
     <>
-      <div className="row between"><h2>{candidate.fullName ?? candidate.fileName}</h2><button className="x" onClick={onClose} aria-label="Đóng">✕</button></div>
+      <div className="row between"><h2>{candidate.fullName ?? candidate.fileName}</h2><button className="x" onClick={onClose} aria-label="Đóng"><Icon name="close" size={16} /></button></div>
       <div className="grid3" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
         {FIELDS.map(([k, label, type]) => (
           <label key={k} className="field" style={type === 'area' || k === 'address' ? { gridColumn: '1 / -1' } : undefined}>

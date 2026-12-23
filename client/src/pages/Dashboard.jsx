@@ -4,19 +4,21 @@ import { api } from '../lib/api.js';
 import plantPot from '../assets/plant-pot.webp';
 import plantTrio from '../assets/plant-trio.webp';
 import { EASE, Loading, Rise, Stagger, useLoad } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
+import { EmptyState, ErrorState } from '../components/States.jsx';
 
 const SHORTCUTS = [
-  { to: '/cham-cong', label: 'Import chấm công', icon: '+', bg: 'var(--sage)' },
-  { to: '/tuyen-dung', label: 'Yêu cầu tuyển dụng', icon: '+', bg: 'var(--terra)' },
-  { to: '/luong', label: 'Gửi phiếu lương', icon: '✉', bg: 'var(--sage)' },
-  { to: '/dao-tao?them=1', label: 'Thêm buổi học', icon: '+', bg: 'var(--terra)' },
+  { to: '/cham-cong', label: 'Import chấm công', icon: 'upload', bg: 'var(--sage)' },
+  { to: '/tuyen-dung', label: 'Yêu cầu tuyển dụng', icon: 'plus', bg: 'var(--terra)' },
+  { to: '/luong', label: 'Gửi phiếu lương', icon: 'mail', bg: 'var(--sage)' },
+  { to: '/dao-tao?them=1', label: 'Thêm buổi học', icon: 'plus', bg: 'var(--terra)' },
 ];
 
 export default function Dashboard() {
-  const { data, loading } = useLoad(() => api.get('/dashboard'), []);
+  const { data, loading, error, reload } = useLoad(() => api.get('/dashboard'), []);
 
   if (loading && !data) return <><Loading h={220} /><Loading h={90} /><Loading h={260} /></>;
-  if (!data) return <div className="empty">Không tải được dữ liệu.</div>;
+  if (!data) return <ErrorState error={error} onRetry={reload} />;
   const { stats, payroll, calendar, todos } = data;
   const pct = payroll.total ? Math.round((payroll.ready / payroll.total) * 100) : 0;
 
@@ -30,7 +32,7 @@ export default function Dashboard() {
         </div>
         <div className="gc hero row" style={{ width: 640, maxWidth: '100%', gap: 20 }}>
           <div className="col fx">
-            <div className="lb" style={{ color: '#cfd5c3' }}>Kỳ lương tháng {calendar.month} ✦ {payroll.locked ? 'đã khóa công' : 'đang chốt công'}</div>
+            <div className="lb" style={{ color: '#cfd5c3' }}>Kỳ lương tháng {calendar.month} · {payroll.locked ? 'đã khóa công' : 'đang chốt công'}</div>
             <div className="num" style={{ fontSize: 46 }}>{pct}%</div>
             <div className="progress">
               <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.1, ease: EASE, delay: 0.2 }} />
@@ -44,10 +46,10 @@ export default function Dashboard() {
       </div>
 
       <Stagger className="grid4">
-        <Stat label="Nhân sự" value={stats.headcount} note={stats.joined ? `↑ ${stats.joined} mới trong tháng` : 'Không có biến động'} icon="☺" tone="sage" to="/ho-so" />
-        <Stat label="Vị trí đang mở" value={stats.openPositions} note={stats.newRequests ? `↑ ${stats.newRequests} yêu cầu mới` : 'Không có yêu cầu mới'} icon="◎" tone="terra" to="/tuyen-dung" />
-        <Stat label="Khóa học tháng này" value={stats.coursesThisMonth} note={`${stats.enrolled} lượt ghi danh`} icon="✎" tone="sage" to="/dao-tao" />
-        <Stat label="HĐ sắp hết hạn" value={stats.expiringContracts} note="↓ trong 30 ngày" warn icon="▤" tone="terra" to="/ho-so" />
+        <Stat label="Nhân sự" value={stats.headcount} note={stats.joined ? `${stats.joined} mới trong tháng` : 'Không có biến động'} trend={stats.joined ? 'up' : null} icon="users" tone="sage" to="/ho-so" />
+        <Stat label="Vị trí đang mở" value={stats.openPositions} note={stats.newRequests ? `${stats.newRequests} yêu cầu mới` : 'Không có yêu cầu mới'} trend={stats.newRequests ? 'up' : null} icon="target" tone="terra" to="/tuyen-dung" />
+        <Stat label="Khóa học tháng này" value={stats.coursesThisMonth} note={`${stats.enrolled} lượt ghi danh`} icon="book" tone="sage" to="/dao-tao" />
+        <Stat label="HĐ sắp hết hạn" value={stats.expiringContracts} note="trong 30 ngày tới" trend="down" warn icon="file" tone="terra" to="/ho-so" />
       </Stagger>
 
       <div className="row stretch stack-md main-row" style={{ gap: 20 }}>
@@ -58,7 +60,7 @@ export default function Dashboard() {
         <div className="fx row stretch todo-panel">
         <div className="fx col">
           <div className="lb" style={{ color: 'var(--ink)' }}>Việc cần làm</div>
-          {todos.length === 0 && <div className="muted">Không có việc tồn đọng 🎉</div>}
+          {todos.length === 0 && <div className="muted">Không có việc tồn đọng</div>}
           <Stagger className="col">
             {todos.map((t, i) => (
               <Rise key={t.title}>
@@ -79,7 +81,7 @@ export default function Dashboard() {
         <span className="lb" style={{ color: 'var(--ink)', width: 120 }}>Lối tắt</span>
         {SHORTCUTS.map((s) => (
           <Link key={s.to} to={s.to} className="card fx shortcut" style={{ minWidth: 200 }}>
-            <span className="ic sm" style={{ background: s.bg, color: '#fff' }}>{s.icon}</span><span className="fx">{s.label}</span>›
+            <span className="ic sm" style={{ background: s.bg, color: '#fff' }}><Icon name={s.icon} size={16} /></span><span className="fx">{s.label}</span><Icon name="chevron" size={16} />
           </Link>
         ))}
       </div>
@@ -87,16 +89,16 @@ export default function Dashboard() {
   );
 }
 
-function Stat({ label, value, note, icon, tone, warn, to }) {
+function Stat({ label, value, note, icon, tone, warn, to, trend }) {
   return (
     <Rise>
       <Link to={to} className="card row stat" style={{ textDecoration: 'none', color: 'inherit' }}>
         <div className="fx">
           <div className="lb">{label}</div>
           <div className="num">{value}</div>
-          <div style={{ fontSize: 11, color: warn ? 'var(--terra)' : 'var(--accent)' }}>{note}</div>
+          <div style={{ fontSize: 11, color: warn ? 'var(--terra)' : 'var(--accent)' }}>{trend && <Icon name={trend === 'up' ? 'arrowUp' : 'arrowDown'} size={12} inline />}{note}</div>
         </div>
-        <div className={`ic bg-${tone}`}>{icon}</div>
+        <div className={`ic bg-${tone}`}><Icon name={icon} size={22} /></div>
       </Link>
     </Rise>
   );

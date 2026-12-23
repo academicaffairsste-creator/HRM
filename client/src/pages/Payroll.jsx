@@ -4,7 +4,10 @@ import { api, qs } from '../lib/api.js';
 import { million, periodRange, shiftPeriod, vnd, num } from '../lib/format.js';
 import { readPayrollFile, downloadPayrollTemplate, exportPayroll } from '../lib/payrollSheet.js';
 import MoneyInput from '../components/MoneyInput.jsx';
+import { SortTh, useSortPage } from '../components/DataTable.jsx';
 import { Dialog, EASE, Loading, Modal, PageHead, useLoad, useToast } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
+import { EmptyState, ErrorState } from '../components/States.jsx';
 
 const ALLOWANCE_LABELS = [['meal', 'Cơm'], ['fuel', 'Xăng xe'], ['travel', 'Đi lại / Gửi xe'], ['phone', 'Điện thoại'], ['housing', 'Nhà ở'], ['otherAllowance', 'PC khác']];
 const BONUS_LABELS = [['bonusSales', 'Doanh số'], ['bonusExpansion', 'Mở rộng'], ['bonusSupport', 'Hỗ trợ'], ['bonusExcellent', 'NV Xuất sắc'],
@@ -27,10 +30,15 @@ export default function Payroll() {
   const fileInput = useRef(null);
   const toast = useToast();
 
-  const { data, loading, reload, setData } = useLoad(() => api.get('/payroll' + qs({ period, department: dept })), [period, dept]);
+  const { data, loading, error, reload, setData } = useLoad(() => api.get('/payroll' + qs({ period, department: dept })), [period, dept]);
   const depts = useLoad(() => api.get('/auth/departments'), []);
   const all = data?.rows ?? [];
   const rows = q ? all.filter((r) => `${r.code} ${r.name}`.toLowerCase().includes(q.toLowerCase())) : all;
+  const table = useSortPage(rows, {
+    code: (e) => e.code, name: (e) => e.name, dept: (e) => e.department, days: (e) => e.slip.paidDays, income: (e) => e.slip.incomeByDays,
+    allowance: (e) => e.slip.totalAllowance, bonus: (e) => e.slip.totalBonus + e.slip.totalOvertime, bh: (e) => e.slip.employeeInsurance,
+    tax: (e) => e.slip.tax, net: (e) => e.slip.takeHome,
+  });
   const sel = all.find((r) => r.employeeId === selId) ?? rows[0];
 
   const chosen = all.filter((r) => picked.has(r.employeeId));
@@ -87,14 +95,14 @@ export default function Payroll() {
       <AnimatePresence>
         {imported && (
           <motion.div className="note row between wrap" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <span>▤ <b>{imported.name}</b> · {imported.fixedRows} NV cập nhật lương cố định · {imported.monthlyRows} NV có khoản biến động tháng
-              {imported.unknownCount ? ` · ⚠ ${imported.unknownCount} mã NV không có trong hồ sơ (${imported.unknown.slice(0, 5).join(', ')}${imported.unknownCount > 5 ? '…' : ''})` : ''}
+            <span><Icon name="file" size={16} inline /><b>{imported.name}</b> · {imported.fixedRows} NV cập nhật lương cố định · {imported.monthlyRows} NV có khoản biến động tháng
+              {imported.unknownCount ? <> · <Icon name="alert" size={14} inline />{imported.unknownCount} mã NV không có trong hồ sơ ({imported.unknown.slice(0, 5).join(', ')}{imported.unknownCount > 5 ? '…' : ''})</> : ''}
               <br /><span className="muted">Cột nhận diện: {imported.columns.join(', ') || '—'}</span></span>
-            <button className="x" onClick={() => setImported(null)} aria-label="Đóng">✕</button>
+            <button className="x" onClick={() => setImported(null)} aria-label="Đóng"><Icon name="close" size={16} /></button>
           </motion.div>
         )}
       </AnimatePresence>
-      {data && !data.attendanceLocked && <div className="note">⚠ Kỳ công tháng {Number(period.slice(5))} chưa khóa: số công có thể còn thay đổi. Nhân viên chưa có dữ liệu chấm công được tính đủ công chuẩn.</div>}
+      {data && !data.attendanceLocked && <div className="note"><Icon name="alert" size={16} inline />Kỳ công tháng {Number(period.slice(5))} chưa khóa: số công có thể còn thay đổi. Nhân viên chưa có dữ liệu chấm công được tính đủ công chuẩn.</div>}
 
       <div className="row wrap" style={{ gap: 8 }}>
         <span className="lb">Phòng ban</span>
@@ -113,16 +121,16 @@ export default function Payroll() {
 
       <div className="row start stack-md" style={{ gap: 18 }}>
         <div className="card fx" style={{ padding: '8px 14px' }}>
-          {loading && !data ? <Loading h={360} /> : (
+          {loading && !data ? <Loading h={360} /> : !data ? <ErrorState error={error} onRetry={reload} /> : (
             <div className="tbl-wrap" style={{ maxHeight: 'calc(100vh - 380px)', minHeight: 260 }}>
               <table>
                 <thead style={{ position: 'sticky', top: 0, background: 'var(--card)', zIndex: 1 }}>
                   <tr><th><input type="checkbox" style={{ width: 'auto' }} aria-label="Chọn tất cả đang hiện" checked={allPicked}
-                    onChange={(e) => toggle(rows.map((r) => r.employeeId), e.target.checked)} /></th><th>Mã NV</th><th>Họ tên</th><th>Phòng</th><th className="r">Công</th><th className="r">TN theo công</th><th className="r">Phụ cấp</th>
-                    <th className="r">Thưởng + OT</th><th className="r">BH NLĐ</th><th className="r">Thuế</th><th className="r">Thực lãnh</th><th>Phiếu</th></tr>
+                    onChange={(e) => toggle(rows.map((r) => r.employeeId), e.target.checked)} /></th><SortTh id="code" table={table}>Mã NV</SortTh><SortTh id="name" table={table}>Họ tên</SortTh><SortTh id="dept" table={table}>Phòng</SortTh><SortTh id="days" table={table} className="r">Công</SortTh><SortTh id="income" table={table} className="r">TN theo công</SortTh><SortTh id="allowance" table={table} className="r">Phụ cấp</SortTh>
+                    <SortTh id="bonus" table={table} className="r">Thưởng + OT</SortTh><SortTh id="bh" table={table} className="r">BH NLĐ</SortTh><SortTh id="tax" table={table} className="r">Thuế</SortTh><SortTh id="net" table={table} className="r">Thực lãnh</SortTh><th>Phiếu</th></tr>
                 </thead>
                 <tbody>
-                  {rows.map((e) => (
+                  {table.view.map((e) => (
                     <tr key={e.employeeId} className={`click ${sel?.employeeId === e.employeeId ? 'sel' : ''}`} onClick={() => setSelId(e.employeeId)}>
                       <td onClick={(ev) => ev.stopPropagation()}><input type="checkbox" style={{ width: 'auto' }} aria-label={`Chọn ${e.name}`}
                         checked={picked.has(e.employeeId)} onChange={(ev) => toggle([e.employeeId], ev.target.checked)} /></td>
@@ -137,7 +145,7 @@ export default function Payroll() {
                   ))}
                 </tbody>
               </table>
-              {rows.length === 0 && <div className="empty">Không có nhân viên.</div>}
+              {rows.length === 0 && <EmptyState>Không có nhân viên.</EmptyState>}
             </div>
           )}
           <div className="muted" style={{ padding: '8px 4px' }}>* chưa có dữ liệu chấm công, tạm tính đủ công chuẩn · {rows.length} nhân viên · giảm trừ bản thân {million(data?.rules.personalDeduction)}, người phụ thuộc {million(data?.rules.dependentDeduction)}</div>
@@ -152,7 +160,7 @@ export default function Payroll() {
               </motion.div>
             )}
           </AnimatePresence>
-          <button className="btn" style={{ padding: 13 }} onClick={() => setAsk(true)} disabled={!count}>{count ? `✉ Gửi phiếu lương (${count})` : 'Tích chọn nhân viên để gửi'}</button>
+          <button className="btn" style={{ padding: 13 }} onClick={() => setAsk(true)} disabled={!count}>{count ? <><Icon name="mail" size={16} inline />Gửi phiếu lương ({count})</> : 'Tích chọn nhân viên để gửi'}</button>
           {count > 0 && <button className="bt2 sm" onClick={() => setPicked(new Set())}>Bỏ chọn tất cả</button>}
         </div>
       </div>
@@ -182,7 +190,7 @@ function SlipPreview({ preview, onClose }) {
         <h2>Phiếu lương · {preview.name}</h2>
         <div className="row" style={{ gap: 8 }}>
           <button className="bt2 sm" onClick={() => frame.current?.contentWindow.print()}>In / Lưu PDF</button>
-          <button className="x" onClick={onClose} aria-label="Đóng">✕</button>
+          <button className="x" onClick={onClose} aria-label="Đóng"><Icon name="close" size={16} /></button>
         </div>
       </div>
       <iframe ref={frame} title="Phiếu lương" sandbox="allow-same-origin allow-modals" srcDoc={preview.html}
@@ -268,7 +276,7 @@ function InputsEditor({ row, period, onClose, onSaved }) {
     <Modal open={!!row} onClose={onClose} wide label="Khoản biến động tháng">
       {row && (
         <>
-          <div className="row between"><h2>{row.name} · tháng {Number(period.slice(5))}</h2><button className="x" onClick={onClose} aria-label="Đóng">✕</button></div>
+          <div className="row between"><h2>{row.name} · tháng {Number(period.slice(5))}</h2><button className="x" onClick={onClose} aria-label="Đóng"><Icon name="close" size={16} /></button></div>
           <div className="muted">Lương cố định và phụ cấp cố định sửa trong Hồ sơ nhân viên. Ở đây là các khoản chỉ áp dụng cho tháng này (VND).</div>
           <div className="grid3" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
             {INPUT_FIELDS.map(([k, l]) => (

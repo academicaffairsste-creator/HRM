@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import Icon, { hasIcon } from './Icon.jsx';
 
 export const EASE = [0.22, 1, 0.36, 1];
 
@@ -61,10 +62,10 @@ export function Modal({ open, onClose, children, wide, label }) {
 }
 
 /** Confirmation / info dialog in the wireframe's style. */
-export function Dialog({ open, title, children, onClose, onConfirm, confirmLabel = 'Xác nhận', busy, icon = '✉' }) {
+export function Dialog({ open, title, children, onClose, onConfirm, confirmLabel = 'Xác nhận', busy, icon = 'mail' }) {
   return (
     <Modal open={open} onClose={onClose} label={title}>
-      <div className="ic bg-sage">{icon}</div>
+      <div className="ic bg-sage">{hasIcon(icon) ? <Icon name={icon} /> : icon}</div>
       <h2>{title}</h2>
       <div style={{ lineHeight: 1.6, color: 'var(--text-2)' }}>{children}</div>
       <div className="row end">
@@ -85,7 +86,7 @@ export function Stepper({ steps, current }) {
     <div className="st">
       {steps.map((s, i) => (
         <Fragmentish key={s} last={i === steps.length - 1}>
-          <span className={current >= i ? 'on' : ''}>{current > i ? '✓' : i + 1}</span>{s}
+          <span className={current >= i ? 'on' : ''}>{current > i ? <Icon name="check" size={13} /> : i + 1}</span>{s}
         </Fragmentish>
       ))}
     </div>

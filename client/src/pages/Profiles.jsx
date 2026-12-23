@@ -3,20 +3,27 @@ import { useNavigate } from 'react-router-dom';
 import { api, qs } from '../lib/api.js';
 import { million, vnDate } from '../lib/format.js';
 import MoneyInput from '../components/MoneyInput.jsx';
+import { SortTh, Pager, useSortPage } from '../components/DataTable.jsx';
 import { Loading, Modal, PageHead, useLoad, useToast } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
+import { EmptyState, ErrorState } from '../components/States.jsx';
 
 export default function Profiles() {
   const [q, setQ] = useState('');
   const [dept, setDept] = useState('');
   const [adding, setAdding] = useState(false);
   const navigate = useNavigate();
-  const { data, loading } = useLoad(() => api.get('/employees' + qs({ q, department: dept })), [q, dept]);
+  const { data, loading, error, reload } = useLoad(() => api.get('/employees' + qs({ q, department: dept })), [q, dept]);
+  const table = useSortPage(data, {
+    code: (e) => e.code, name: (e) => e.fullName, dept: (e) => e.department, position: (e) => e.position, grade: (e) => e.grade,
+    join: (e) => e.joinDate, lcb: (e) => e.lcb, status: (e) => (e.status === 'active' ? 0 : 1),
+  }, { pageSize: 25 });
   const depts = useLoad(() => api.get('/auth/departments'), []);
 
   return (
     <>
       <PageHead title="Hồ sơ nhân sự" sub="Thông tin · Hợp đồng · Tài liệu">
-        <button className="btn tc" onClick={() => setAdding(true)}>+ Thêm nhân viên</button>
+        <button className="btn tc" onClick={() => setAdding(true)}><Icon name="plus" size={16} inline />Thêm nhân viên</button>
       </PageHead>
       <div className="row wrap">
         <input style={{ maxWidth: 320 }} placeholder="Tìm theo tên, mã NV, email…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -27,12 +34,12 @@ export default function Profiles() {
         <span className="muted">{data?.length ?? 0} nhân viên</span>
       </div>
       <div className="card" style={{ padding: '8px 16px' }}>
-        {loading && !data ? <Loading h={320} /> : (
+        {loading && !data ? <Loading h={320} /> : !data ? <ErrorState error={error} onRetry={reload} /> : (
           <div className="tbl-wrap">
             <table>
-              <thead><tr><th>Mã NV</th><th>Họ tên</th><th>Phòng</th><th>Chức danh</th><th>Cấp bậc</th><th>Ngày vào làm</th><th className="r">LCB</th><th>Trạng thái</th></tr></thead>
+              <thead><tr><SortTh id="code" table={table}>Mã NV</SortTh><SortTh id="name" table={table}>Họ tên</SortTh><SortTh id="dept" table={table}>Phòng</SortTh><SortTh id="position" table={table}>Chức danh</SortTh><SortTh id="grade" table={table}>Cấp bậc</SortTh><SortTh id="join" table={table}>Ngày vào làm</SortTh><SortTh id="lcb" table={table} className="r">LCB</SortTh><SortTh id="status" table={table}>Trạng thái</SortTh></tr></thead>
               <tbody>
-                {data?.map((e) => (
+                {table.view.map((e) => (
                   <tr key={e.id} className="click" onClick={() => navigate(`/ho-so/${e.id}`)}>
                     <td className="muted">{e.code}</td><td><b>{e.fullName}</b></td><td>{e.department}</td><td>{e.position ?? '—'}</td>
                     <td>{e.grade ?? '—'}</td><td>{vnDate(e.joinDate)}</td><td className="r">{million(e.lcb)}</td>
@@ -41,7 +48,8 @@ export default function Profiles() {
                 ))}
               </tbody>
             </table>
-            {data?.length === 0 && <div className="empty">Không tìm thấy nhân viên.</div>}
+            <Pager table={table} />
+            {data?.length === 0 && <EmptyState>Không tìm thấy nhân viên.</EmptyState>}
           </div>
         )}
       </div>
@@ -84,7 +92,7 @@ export function EmployeeForm({ open, onClose, onSaved, employee, departments = [
   return (
     <Modal open={open} onClose={onClose} wide label="Hồ sơ nhân viên">
       <form className="col" onSubmit={save}>
-        <div className="row between"><h2>{employee ? 'Chỉnh sửa hồ sơ' : 'Thêm nhân viên'}</h2><button type="button" className="x" onClick={onClose} aria-label="Đóng">✕</button></div>
+        <div className="row between"><h2>{employee ? 'Chỉnh sửa hồ sơ' : 'Thêm nhân viên'}</h2><button type="button" className="x" onClick={onClose} aria-label="Đóng"><Icon name="close" size={16} /></button></div>
         <div className="row">{field('code', 'Mã NV *', { required: true, placeholder: 'NV-0049' })}{field('fullName', 'Họ tên *', { required: true })}</div>
         <div className="row">
           <label className="field fx"><div className="fl">Phòng ban *</div>

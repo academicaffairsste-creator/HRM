@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { Modal, useToast } from './ui.jsx';
+import Icon from './Icon.jsx';
 
 export default function ChangePassword({ open, onClose }) {
   const [f, setF] = useState({ current: '', next: '', again: '' });
@@ -29,7 +30,7 @@ export default function ChangePassword({ open, onClose }) {
   return (
     <Modal open={open} onClose={onClose} label="Đổi mật khẩu">
       <form className="col" onSubmit={submit}>
-        <div className="row between"><h2>Đổi mật khẩu</h2><button type="button" className="x" onClick={onClose} aria-label="Đóng">✕</button></div>
+        <div className="row between"><h2>Đổi mật khẩu</h2><button type="button" className="x" onClick={onClose} aria-label="Đóng"><Icon name="close" size={16} /></button></div>
         {field('current', 'Mật khẩu hiện tại')}
         {field('next', 'Mật khẩu mới (ít nhất 8 ký tự)')}
         {field('again', 'Nhập lại mật khẩu mới')}

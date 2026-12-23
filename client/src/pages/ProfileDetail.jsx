@@ -5,6 +5,8 @@ import { api } from '../lib/api.js';
 import { fileSize, million, vnDate, vnPeriod } from '../lib/format.js';
 import { Dialog, EASE, FileDrop, Loading, Modal, Rise, Stagger, useLoad, useToast } from '../components/ui.jsx';
 import { EmployeeForm } from './Profiles.jsx';
+import Icon from '../components/Icon.jsx';
+import { EmptyState, ErrorState } from '../components/States.jsx';
 
 const TABS = ['Thông tin', 'Lương & phụ cấp', 'Hợp đồng', 'Tài liệu', 'Phiếu lương', 'Đào tạo'];
 const mask = (s, keep = 3) => (s ? s.slice(0, 3) + '•••••' + s.slice(-keep) : '—');
@@ -18,11 +20,11 @@ export default function ProfileDetail() {
   const depts = useLoad(() => api.get('/auth/departments'), []);
 
   if (loading && !e) return <><Loading h={140} /><Loading h={260} /></>;
-  if (!e) return <div className="empty">Không tìm thấy nhân viên. <Link to="/ho-so">← Danh sách</Link></div>;
+  if (!e) return <EmptyState>Không tìm thấy nhân viên. <Link to="/ho-so"><Icon name="arrowLeft" size={14} inline />Danh sách</Link></EmptyState>;
 
   return (
     <>
-      <Link to="/ho-so" className="muted" style={{ textDecoration: 'none' }}>← Danh sách nhân sự</Link>
+      <Link to="/ho-so" className="muted" style={{ textDecoration: 'none' }}><Icon name="arrowLeft" size={14} inline />Danh sách nhân sự</Link>
       <div className="row" style={{ gap: 22 }}>
         <div className="ph arch" style={{ width: 120, height: 140, flex: 'none', font: '600 48px var(--serif)', color: 'var(--terra-ink)' }}>
           {e.fullName.split(' ').slice(-1)[0][0]}
@@ -76,7 +78,7 @@ export default function ProfileDetail() {
                 <thead><tr><th>Tháng</th><th className="r">Tổng thu nhập</th><th className="r">BH + thuế</th><th className="r">Thực lãnh</th><th>Phiếu</th></tr></thead>
                 <tbody>{e.payslips.map((p) => <tr key={p.period}><td>{vnPeriod(p.period)}</td><td className="r">{million(p.gross)}</td><td className="r">{million(p.deduction)}</td><td className="r">{million(p.net)}</td><td><span className="tg g">Đã gửi mail · {vnDate(p.sentAt)}</span></td></tr>)}</tbody>
               </table>
-              {e.payslips.length === 0 && <div className="empty">Chưa có phiếu lương nào được gửi.</div>}
+              {e.payslips.length === 0 && <EmptyState>Chưa có phiếu lương nào được gửi.</EmptyState>}
             </div>
           )}
           {tab === 5 && (
@@ -90,7 +92,7 @@ export default function ProfileDetail() {
                     <td>{t.result === 'completed' || past ? <span className="tg g">Hoàn thành</span> : <span className="tg">Sắp tới</span>}</td></tr>;
                 })}</tbody>
               </table>
-              {e.trainings.length === 0 && <div className="empty">Chưa tham gia khóa đào tạo nào.</div>}
+              {e.trainings.length === 0 && <EmptyState>Chưa tham gia khóa đào tạo nào.</EmptyState>}
             </div>
           )}
         </motion.div>
@@ -169,14 +171,14 @@ function Documents({ e, reload }) {
       <div className="col" style={{ width: 300 }}>
         {e.documents.map((d) => (
           <div key={d.id} className="card row" style={{ padding: 10, gap: 10 }}>
-            ▤ <a className="fx" href={`/api/employees/${e.id}/documents/${d.id}`} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</a>
+            <Icon name="file" size={16} inline /><a className="fx" href={`/api/employees/${e.id}/documents/${d.id}`} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</a>
             <span className="muted">{fileSize(d.size)}</span>
-            <button className="x" style={{ fontSize: 14 }} onClick={() => setDel(d)} aria-label={`Xóa ${d.name}`}>✕</button>
+            <button className="x" style={{ fontSize: 14 }} onClick={() => setDel(d)} aria-label={`Xóa ${d.name}`}><Icon name="close" size={16} /></button>
           </div>
         ))}
         {e.documents.length === 0 && <div className="muted">Chưa có tài liệu.</div>}
       </div>
-      <Dialog open={!!del} icon="✕" title="Xóa tài liệu?" onClose={() => setDel(null)} onConfirm={remove} confirmLabel="Xóa">{del?.name}</Dialog>
+      <Dialog open={!!del} icon="trash" title="Xóa tài liệu?" onClose={() => setDel(null)} onConfirm={remove} confirmLabel="Xóa">{del?.name}</Dialog>
     </div>
   );
 }

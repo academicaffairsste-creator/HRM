@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { api, qs } from '../lib/api.js';
 import { readTable, guessColumn, TEMPLATES } from '../lib/sheet.js';
 import { Collapse, Dialog, EASE, FileDrop, Loading, Modal, PageHead, Stepper, useLoad, useToast } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
+import { EmptyState, ErrorState } from '../components/States.jsx';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const EMPTY = { course: '', goal: '', audience: '', format: 'Offline', location: '', cost: '', vendor: '', trainer: '', fromMonth: new Date().getMonth() + 1, toMonth: new Date().getMonth() + 1 };
@@ -64,7 +66,7 @@ export default function Training() {
         <select style={{ width: 110 }} value={year} onChange={(e) => setYear(Number(e.target.value))}>
           {[-1, 0, 1].map((d) => { const y = new Date().getFullYear() + d; return <option key={y} value={y}>{y}</option>; })}
         </select>
-        <button className="btn tc" onClick={toggleForm}>{showForm ? '✕ Đóng' : '+ Thêm chương trình đào tạo'}</button>
+        <button className="btn tc" onClick={toggleForm}>{showForm ? <><Icon name="close" size={16} inline />Đóng</> : <><Icon name="plus" size={16} inline />Thêm chương trình đào tạo</>}</button>
       </PageHead>
 
       <Collapse open={showForm}>
@@ -91,7 +93,7 @@ export default function Training() {
             </label>
             <div className="fx" />
             <button className="bt2" onClick={toggleForm}>Hủy</button>
-            <button className="btn" onClick={openWizard}>Tiếp: học viên, vendor, giảng viên →</button>
+            <button className="btn" onClick={openWizard}>Tiếp: học viên, vendor, giảng viên<Icon name="arrowRight" size={16} className="after" /></button>
           </div>
         </div>
       </Collapse>
@@ -99,7 +101,7 @@ export default function Training() {
       <div className="row between wrap">
         <label className="row" style={{ gap: 8, cursor: 'pointer', fontSize: 13 }}>
           <input type="checkbox" checked={!!data?.remind} onChange={(e) => setRemind(e.target.checked)} />
-          ✉ Tự động gửi mail nhắc học viên trước 2 ngày
+          <Icon name="mail" size={16} inline />Tự động gửi mail nhắc học viên trước 2 ngày
         </label>
         <AnimatePresence mode="wait">
           {note && <motion.span key={note} className="ok-text" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{note}</motion.span>}
@@ -132,16 +134,16 @@ export default function Training() {
                 onDragEnd={() => { setDragId(null); setOverCell(null); }}
                 onClick={() => setDetail(s)}
                 style={{ gridRow: 1, gridColumn: `${s.fromMonth + 1} / ${s.toMonth + 2}`, alignSelf: 'center', zIndex: 2, pointerEvents: dragId ? 'none' : 'auto' }}>
-                <div className="bar" style={{ background: s.color }} title={`${s.course} · T${s.fromMonth}–T${s.toMonth}`}>⠿ {s.vendor || s.course}</div>
+                <div className="bar" style={{ background: s.color }} title={`${s.course} · T${s.fromMonth}–T${s.toMonth}`}><Icon name="grip" size={12} inline />{s.vendor || s.course}</div>
               </motion.div>
             </div>
           ))}
-          {data?.programs.length === 0 && <div className="empty">Chưa có chương trình nào trong năm {year}.</div>}
+          {data?.programs.length === 0 && <EmptyState>Chưa có chương trình nào trong năm {year}.</EmptyState>}
         </div>
       </div>
 
       <div className="row" style={{ gap: 12 }}>
-        <div className="ph arch" style={{ width: 90, height: 90, borderRadius: 20, flex: 'none' }}>✎</div>
+        <div className="ph arch" style={{ width: 90, height: 90, borderRadius: 20, flex: 'none' }}><Icon name="edit" size={30} /></div>
         <div style={{ color: 'var(--muted)', fontSize: 13 }}>Mỗi thanh trong lịch là một chương trình đào tạo. Thêm chương trình ở trên để lưu mục tiêu, đối tượng, vendor, giảng viên và chi phí. Bấm vào thanh để xem chi tiết.</div>
       </div>
 
@@ -179,12 +181,12 @@ function Wizard({ open, form, setForm, year, onClose, onDone }) {
         const e = guessColumn(t.headers, ['Email', 'Mail']);
         const rows = t.rows.map((r) => ({ code: String(r[c] ?? '').trim(), name: n >= 0 ? r[n] : null, department: d >= 0 ? r[d] : null, email: e >= 0 ? r[e] : null })).filter((r) => r.code);
         setParticipants(rows);
-        mark(`✓ ${file.name} · ${rows.length} học viên`);
+        mark(`${file.name} · ${rows.length} học viên`);
       } else {
         const name = String(t.rows[0]?.[0] ?? '').trim();
         if (!name) throw new Error('Không đọc được tên ở dòng đầu tiên');
         setForm((fm) => ({ ...fm, [step === 1 ? 'vendor' : 'trainer']: name }));
-        mark(`✓ ${file.name} · ${name}`);
+        mark(`${file.name} · ${name}`);
       }
     } catch (e) { toast(e.message, 'err'); }
   };
@@ -201,7 +203,7 @@ function Wizard({ open, form, setForm, year, onClose, onDone }) {
   const w = WIZ[step];
   return (
     <Modal open={open} onClose={close} wide label="Thêm chương trình đào tạo">
-      <div className="row between"><h2>{form.course}</h2><button className="x" onClick={close} aria-label="Đóng">✕</button></div>
+      <div className="row between"><h2>{form.course}</h2><button className="x" onClick={close} aria-label="Đóng"><Icon name="close" size={16} /></button></div>
       <Stepper steps={WIZ.map((x) => x.label)} current={step} />
       <AnimatePresence mode="wait">
         <motion.div key={step} className="col" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25, ease: EASE }}>
@@ -216,8 +218,8 @@ function Wizard({ open, form, setForm, year, onClose, onDone }) {
         </motion.div>
       </AnimatePresence>
       <div className="row between">
-        <button className="bt2" onClick={() => (step === 0 ? close() : setStep(step - 1))}>{step === 0 ? 'Hủy' : '← Quay lại'}</button>
-        <button className="btn" disabled={busy} onClick={() => (step < 2 ? setStep(step + 1) : finish())}>{step === 2 ? (busy ? 'Đang lưu…' : 'Hoàn tất & lưu vào lịch') : 'Tiếp →'}</button>
+        <button className="bt2" onClick={() => (step === 0 ? close() : setStep(step - 1))}>{step === 0 ? 'Hủy' : <><Icon name="arrowLeft" size={16} inline />Quay lại</>}</button>
+        <button className="btn" disabled={busy} onClick={() => (step < 2 ? setStep(step + 1) : finish())}>{step === 2 ? (busy ? 'Đang lưu…' : 'Hoàn tất & lưu vào lịch') : <>Tiếp<Icon name="arrowRight" size={16} className="after" /></>}</button>
       </div>
     </Modal>
   );
@@ -247,7 +249,7 @@ function ProgramDetail({ program: p, onClose, onChanged }) {
       <Modal open={!!p && !del} onClose={onClose} wide label="Chi tiết chương trình">
         {p && (
           <>
-            <div className="row between"><h2>{p.course}</h2><button className="x" onClick={onClose} aria-label="Đóng">✕</button></div>
+            <div className="row between"><h2>{p.course}</h2><button className="x" onClick={onClose} aria-label="Đóng"><Icon name="close" size={16} /></button></div>
             <div className="grid3" style={{ fontSize: 13 }}>
               <div><div className="fl">Thời gian</div>T{p.fromMonth}–T{p.toMonth}/{p.year}</div>
               <div><div className="fl">Hình thức</div>{p.format}</div>
@@ -268,7 +270,7 @@ function ProgramDetail({ program: p, onClose, onChanged }) {
           </>
         )}
       </Modal>
-      <Dialog open={del} icon="✕" title="Xóa chương trình?" onClose={() => setDel(false)} onConfirm={remove} confirmLabel="Xóa">
+      <Dialog open={del} icon="trash" title="Xóa chương trình?" onClose={() => setDel(false)} onConfirm={remove} confirmLabel="Xóa">
         “{p?.course}” và danh sách học viên sẽ bị xóa.
       </Dialog>
     </>

@@ -59,7 +59,7 @@ try {
   const tp = client();
   const tpLogin = await tp('POST', '/auth/login', { username: 'tp.minh', password: 'Tp@12345' });
   ok(JSON.stringify(tpLogin.body.user.modules) === '["recruitment"]', 'trưởng phòng chỉ có module tuyển dụng');
-  for (const url of ['/dashboard', '/attendance', '/payroll', '/training', '/employees', '/users']) {
+  for (const url of ['/dashboard', '/attendance', '/payroll', '/training', '/employees', '/users', '/reports']) {
     ok((await tp('GET', url)).status === 403, `trưởng phòng bị chặn ${url}`);
   }
   const mine = (await tp('GET', '/recruitment')).body;
@@ -167,6 +167,13 @@ try {
   ok((await hr('POST', '/payroll/send', { period, employeeIds: two })).body.sent === 2, 'gửi phiếu lương cho đúng người được chọn');
   ok((await hr('POST', '/payroll/send', { period, employeeIds: [] })).status === 400, 'không chọn ai thì không gửi');
   ok((await hr('GET', `/payroll/slip/${two[0]}?period=${period}`)).body.html.includes('PHIẾU LƯƠNG'), 'xem trước phiếu lương');
+
+  // Báo cáo.
+  const rep = (await hr('GET', '/reports')).body;
+  ok(rep.months.length === 6 && rep.byDepartment.length > 0 && rep.kpi.headcount > 0, 'báo cáo trả đủ 6 tháng, phòng ban và chỉ số');
+  ok(rep.byDepartment.reduce((s, d) => s + d.n, 0) === (await hr('GET', '/employees')).body.filter((e) => e.status === 'active').length, 'tổng nhân sự theo phòng khớp danh sách');
+  ok(rep.payroll.length > 0 && rep.payroll.every((p) => p.companyCost >= p.takeHome), 'chi phí công ty không thấp hơn thực lãnh');
+  ok((await admin0('GET', '/reports')).status === 200, 'admin xem được báo cáo');
 
   // Training.
   const prog = await hr('POST', '/training', { course: 'Excel nâng cao', fromMonth: 3, toMonth: 4, participants: [{ code: 'NV-0002' }] });

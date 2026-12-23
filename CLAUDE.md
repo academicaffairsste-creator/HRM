@@ -11,7 +11,7 @@ npm install
 npm run dev      # API :3001 + Vite :5173 (proxy /api) → mở http://localhost:5173
 npm run build    # build client vào dist/
 npm start        # 1 tiến trình phục vụ cả API lẫn dist/ tại http://localhost:3001
-npm run check    # smoke test end-to-end trên DB tạm (56 kiểm tra, gồm phân quyền)
+npm run check    # smoke test end-to-end trên DB tạm (61 kiểm tra, gồm phân quyền)
 npm run seed     # XÓA toàn bộ dữ liệu và tạo lại dữ liệu mẫu
 ```
 
@@ -19,8 +19,8 @@ Lần chạy đầu tự tạo `data/hrm.db` và dữ liệu mẫu: công ty Ren
 
 | Tài khoản | Mật khẩu | Vai trò |
 |---|---|---|
-| `admin` | `Admin@123` | Quản trị HR (mọi mục + Tài khoản) |
-| `hr.lan` | `Hr@12345` | HR (mọi mục trừ Tài khoản) |
+| `admin` | `Admin@123` | Quản trị HR (mọi mục + Báo cáo + Tài khoản) |
+| `hr.lan` | `Hr@12345` | HR (mọi mục + Báo cáo, trừ Tài khoản) |
 | `tp.minh` / `tp.nam` / `tp.hoa` / `tp.khoa` / `tp.vy` / `tp.son` | `Tp@12345` | Trưởng phòng Kỹ thuật / Kinh doanh / Kế toán / Kho vận / Marketing / CSKH (chỉ Tuyển dụng) |
 
 Đổi các mật khẩu này trước khi cho người thật dùng.
@@ -41,13 +41,15 @@ server/
   mail.js           gửi email qua SMTP (nodemailer) từ outbox
   seed.js           dữ liệu mẫu + tài khoản demo
   smoke-test.js     test end-to-end (npm run check)
-  routes/           auth, users, notifications, dashboard, attendance, recruitment, payroll, training, employees
+  routes/           auth, users, notifications, dashboard, attendance, recruitment, payroll, training, employees, reports
 client/src/
   App.jsx           routes + Guard theo module
-  components/       Layout (sidebar, tab phải, chuyển trang), ui.jsx (Modal, Dialog, Stepper, FileDrop, Stagger…)
+  components/       Layout (sidebar, tab phải, chuyển trang), ui.jsx (Modal, Dialog, Stepper, FileDrop, Stagger…),
+                    Icon.jsx (bộ icon SVG), Brand.jsx (logo renova), States.jsx (EmptyState/ErrorState),
+                    DataTable.jsx (sắp xếp + phân trang), charts.jsx (biểu đồ SVG), MoneyInput.jsx (ô nhập tiền)
   lib/              api.js, auth.jsx, modules.js, format.js, sheet.js (đọc/ghi Excel chung),
                     attendanceSheet.js (file chấm công theo tháng), payrollSheet.js (cột file lương "Data SCA")
-  pages/            Dashboard, Attendance, Recruitment, Payroll, Training, Profiles, ProfileDetail, Accounts, Login
+  pages/            Dashboard, Attendance, Recruitment, Payroll, Training, Profiles, ProfileDetail, Reports, Accounts, Login
 design/             wireframe gốc (bundle HTML, không sửa)
 data/File/          "Data SCA - Copy.xlsx": file lương mẫu của người dùng, dùng làm chuẩn cột cho lương
 data/               DB + file upload (gitignored)

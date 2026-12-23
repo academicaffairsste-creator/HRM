@@ -22,8 +22,8 @@ const SECRET = loadSecret();
  * manager (trưởng phòng) may only use recruitment.
  */
 export const MODULES = {
-  admin: ['dashboard', 'attendance', 'recruitment', 'payroll', 'training', 'profiles', 'accounts'],
-  hr: ['dashboard', 'attendance', 'recruitment', 'payroll', 'training', 'profiles'],
+  admin: ['dashboard', 'attendance', 'recruitment', 'payroll', 'training', 'profiles', 'reports', 'accounts'],
+  hr: ['dashboard', 'attendance', 'recruitment', 'payroll', 'training', 'profiles', 'reports'],
   manager: ['recruitment'],
 };
 

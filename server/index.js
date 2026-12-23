@@ -16,6 +16,7 @@ import recruitmentRoutes from './routes/recruitment.js';
 import payrollRoutes from './routes/payroll.js';
 import trainingRoutes, { runTrainingReminders } from './routes/training.js';
 import employeeRoutes from './routes/employees.js';
+import reportRoutes from './routes/reports.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 3001);
@@ -44,6 +45,7 @@ api.use('/recruitment', requireModule('recruitment'), recruitmentRoutes);
 api.use('/payroll', requireModule('payroll'), payrollRoutes);
 api.use('/training', requireModule('training'), trainingRoutes);
 api.use('/employees', requireModule('profiles'), employeeRoutes);
+api.use('/reports', requireModule('reports'), reportRoutes);
 api.get('/health', (_req, res) => res.json({ ok: true, users: get('SELECT COUNT(*) AS n FROM users').n }));
 api.use((_req, res) => res.status(404).json({ error: 'Không tìm thấy API' }));
 app.use('/api', api);

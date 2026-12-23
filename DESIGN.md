@@ -85,3 +85,10 @@ Người dùng bật "giảm chuyển động" ở hệ điều hành thì `Moti
 ## Ô nhập tiền
 
 - Dùng `components/MoneyInput.jsx` cho mọi ô nhập số tiền VND: tự thêm dấu chấm hàng nghìn khi gõ, giá trị lưu/gửi lên server vẫn là chuỗi số thuần. Hiển thị dùng `vnd()` / `million()` / `num()` trong `lib/format.js` (định dạng `vi-VN`).
+
+## Icon, thương hiệu, biểu đồ
+
+- Biểu tượng dùng `components/Icon.jsx` (không dùng ký tự ✕ ⚠ ✉ hay emoji). Thêm icon mới vào bảng `P` trong file đó.
+- Logo: `Brand.jsx` (`BrandMark`, `Wordmark`); favicon là SVG nhúng trong `index.html`.
+- Trạng thái trống/lỗi dùng `EmptyState`/`ErrorState`; bảng dài dùng `useSortPage` + `SortTh` + `Pager`.
+- Biểu đồ ở `charts.jsx` là SVG thuần, chỉ dùng token màu (tự đổi theo sáng/tối). Số liệu lấy từ `/api/reports` (module `reports`, chỉ HR/admin).
