@@ -189,6 +189,39 @@ try {
   const locked = client();
   ok((await locked('POST', '/auth/login', { username: 'tp.mai', password: 'Matkhau@1' })).status === 401, 'tài khoản bị khóa không đăng nhập được');
 
+  // Bảo mật & vận hành: đổi mật khẩu bắt buộc, phiên theo mật khẩu, nhật ký thao tác, sao lưu.
+  ok(JSON.stringify((await client()('GET', '/auth/demo')).body) === '[]', 'tài khoản chạy thử mặc định không hiện ở trang đăng nhập');
+  const nu = await admin('POST', '/users', { username: 'tp.moi', fullName: 'Mới', role: 'manager', department: 'Kho vận', password: 'Tam@12345' });
+  const me = client();
+  const first = await me('POST', '/auth/login', { username: 'tp.moi', password: 'Tam@12345' });
+  ok(nu.body.mustChange === true && first.body.user.mustChangePassword === true, 'tài khoản mới cấp bị buộc đổi mật khẩu');
+  const blocked = await me('GET', '/recruitment');
+  ok(blocked.status === 403 && blocked.body.code === 'must_change', 'chưa đổi mật khẩu thì chưa dùng được chức năng nào');
+  ok((await me('POST', '/auth/change-password', { current: 'Tam@12345', next: 'Tam@12345' })).status === 400, 'mật khẩu mới phải khác mật khẩu cũ');
+  const changed = await me('POST', '/auth/change-password', { current: 'Tam@12345', next: 'Rieng@12345' });
+  ok(changed.status === 200 && changed.body.user.mustChangePassword === false, 'đổi mật khẩu xong thì hết bị buộc');
+  ok((await me('GET', '/recruitment')).status === 200, 'sau khi đổi mật khẩu dùng bình thường (phiên được cấp lại)');
+  ok((await client()('POST', '/auth/login', { username: 'tp.moi', password: 'Tam@12345' })).status === 401, 'mật khẩu cũ không còn đăng nhập được');
+  await admin('PATCH', `/users/${nu.body.id}`, { password: 'Admin.cap.lai1' });
+  ok((await me('GET', '/recruitment')).status === 401, 'admin cấp lại mật khẩu thì phiên đang mở bị đăng xuất');
+
+  const audit = (await admin('GET', '/users/audit')).body;
+  ok(audit.some((x) => x.action === 'Đăng nhập' && x.username === 'tp.moi'), 'nhật ký ghi lần đăng nhập');
+  ok(audit.some((x) => x.action === 'Gửi phiếu lương'), 'nhật ký ghi việc gửi phiếu lương');
+  ok(audit.some((x) => x.action === 'Cấp tài khoản'), 'nhật ký ghi việc cấp tài khoản');
+  ok(!JSON.stringify(audit).match(/Matkhau@1|Tam@12345|Rieng@12345|Admin\.cap\.lai1/), 'nhật ký không chứa mật khẩu');
+  ok((await hr('GET', '/users/audit')).status === 403, 'HR thường không xem được nhật ký thao tác');
+  ok((await client()('POST', '/auth/login', { username: 'tp.moi', password: 'sai-mat-khau' })).status === 401
+    && (await admin('GET', '/users/audit?q=thất bại')).body.some((x) => x.action === 'Đăng nhập thất bại'), 'nhật ký ghi lần đăng nhập sai');
+
+  const bk = await admin('POST', '/users/backups');
+  ok(bk.status === 201 && /^hrm-\d{8}-\d{6}-manual\.db$/.test(bk.body.name) && bk.body.size > 10_000, 'admin tạo được bản sao lưu');
+  const list = (await admin('GET', '/users/backups')).body;
+  ok(list.some((x) => x.name === bk.body.name) && list.some((x) => x.kind === 'auto'), 'danh sách có bản thủ công và bản tự động');
+  ok((await admin('GET', `/users/backups/${bk.body.name}`)).status === 200, 'tải được bản sao lưu');
+  ok((await admin('GET', '/users/backups/..%2Fhrm.db')).status === 404, 'tên file sao lưu lạ bị từ chối');
+  ok((await hr('POST', '/users/backups')).status === 403, 'HR thường không tạo được sao lưu');
+
   console.log(`\n${passed} kiểm tra đều đạt.`);
 } catch (e) {
   console.error('\n✗ THẤT BẠI:', e.message);

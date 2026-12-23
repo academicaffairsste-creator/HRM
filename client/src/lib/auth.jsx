@@ -24,7 +24,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(() => ({
-    user, ready, login, logout,
+    user, ready, login, logout, adopt: setUser,
     can: (module) => !!user?.modules?.includes(module),
   }), [user, ready, login, logout]);
 

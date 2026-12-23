@@ -11,7 +11,7 @@ npm install
 npm run dev      # API :3001 + Vite :5173 (proxy /api) → mở http://localhost:5173
 npm run build    # build client vào dist/
 npm start        # 1 tiến trình phục vụ cả API lẫn dist/ tại http://localhost:3001
-npm run check    # smoke test end-to-end trên DB tạm (61 kiểm tra, gồm phân quyền)
+npm run check    # smoke test end-to-end trên DB tạm (80 kiểm tra, gồm phân quyền, bảo mật, sao lưu)
 npm run seed     # XÓA toàn bộ dữ liệu và tạo lại dữ liệu mẫu
 ```
 
@@ -27,7 +27,7 @@ Lần chạy đầu tự tạo `data/hrm.db` và dữ liệu mẫu: công ty Ren
 
 Email thật: đặt `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_SECURE` (`true` nếu cổng 465), `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. Không đặt `SMTP_HOST` thì thư chỉ ghi vào bảng `outbox` (xem ở Tài khoản → Nhật ký email).
 
-Biến môi trường khác: `PORT` (3001), `DATA_DIR` (./data), `JWT_SECRET` (nếu thiếu, tự sinh và lưu ở `data/.jwt-secret`), `NODE_ENV=production` (bật cookie `Secure`; đặt `COOKIE_SECURE=false` nếu chạy production không có HTTPS).
+Biến môi trường khác: `DEMO_ACCOUNTS=1` (hiện tài khoản chạy thử ở trang đăng nhập; `start.bat` đang bật sẵn, xóa dòng đó khi dùng thật), `TRUST_PROXY` (đặt `1` khi đứng sau reverse proxy), `PORT` (3001), `DATA_DIR` (./data), `JWT_SECRET` (nếu thiếu, tự sinh và lưu ở `data/.jwt-secret`), `NODE_ENV=production` (bật cookie `Secure`; đặt `COOKIE_SECURE=false` nếu chạy production không có HTTPS).
 
 ## Cấu trúc
 
@@ -67,6 +67,7 @@ data/               DB + file upload (gitignored)
 - **Lương** = lương cố định trong hồ sơ (LCB, HSCV, 6 phụ cấp, lương đóng BH, BHXH Y/N/TS, thuế lũy tiến/10%, NPT) × công/công chuẩn + khoản biến động tháng (`payroll_inputs`: thưởng, OT, điều chỉnh…). Mọi phép tính nằm trong `server/payroll-rules.js`; tên cột Excel ↔ trường nằm ở `client/src/lib/payrollSheet.js` (`COLUMNS`). Mốc luật (giảm trừ, biểu thuế, lương cơ sở, lương tối thiểu vùng) nằm trong `RULE_SETS` theo kỳ: thêm mốc mới chứ không sửa mốc cũ.
 - **Chấm công** có 2 nguồn: log máy (`/attendance/import`) và file mẫu theo tháng (`/attendance/import-monthly`, ký hiệu ở `DAY_CODES`). Công tính lương = đi làm + phép + lễ.
 - **Thông báo**: `notify(userId, {title, body, link, email})` trong `db.js` ghi thông báo trong app (chuông) và tùy chọn gửi email.
+- **Bảo mật & vận hành** (xem [DEPLOY.md](DEPLOY.md)): tài khoản mới cấp / được cấp lại mật khẩu có `must_change=1` → server chặn mọi API trừ `/auth/*` tới khi đổi mật khẩu. Token JWT mang dấu vân tay mật khẩu nên đổi mật khẩu là mọi phiên cũ hết hiệu lực. `audit.js` tự ghi mọi yêu cầu ghi dữ liệu thành công vào `audit_log` (thêm route mới thì thêm nhãn vào `LABELS`, không ghi mật khẩu); `backup.js` sao lưu `hrm.db` mỗi ngày vào `data/backups`.
 - Kỳ công/lương dạng `'YYYY-MM'`. Ngày dạng `'YYYY-MM-DD'`.
 - Email: `sendMail()` ghi vào `outbox`, rồi `mail.js` gửi qua SMTP nếu có cấu hình (trạng thái sent/failed/logged).
 - Excel đọc/ghi ở trình duyệt (`client/src/lib/sheet.js`, import động để giảm bundle); server chỉ nhận JSON đã chuẩn hóa.

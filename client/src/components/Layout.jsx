@@ -30,7 +30,7 @@ const pageMotion = {
 };
 
 export default function Layout() {
-  const { user, logout } = useAuth();
+  const { user, logout, adopt } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const mods = allowedModules(user);
@@ -42,6 +42,15 @@ export default function Layout() {
   const [more, setMore] = useState(false);
 
   useEffect(() => { main.current?.scrollTo({ top: 0 }); setMore(false); }, [section]);
+
+  // Bị buộc đổi mật khẩu: chỉ hiện hộp thoại đổi mật khẩu, chưa tải trang nào.
+  if (user.mustChangePassword) {
+    return (
+      <div className="app" style={{ alignItems: 'center', justifyContent: 'center' }}>
+        <ChangePassword open forced onDone={adopt} onLogout={async () => { await logout(); navigate('/dang-nhap'); }} />
+      </div>
+    );
+  }
 
   return (
     <div className="app">

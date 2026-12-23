@@ -242,6 +242,22 @@ CREATE TABLE IF NOT EXISTS settings (
 function addColumn(table, column, type) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 }
+db.exec(`
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  user_id INTEGER,
+  username TEXT,
+  action TEXT NOT NULL,
+  entity TEXT,
+  entity_id TEXT,
+  detail TEXT,
+  ip TEXT
+);
+CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log(at);
+`);
+addColumn('users', 'must_change', 'INTEGER NOT NULL DEFAULT 0');  // 1 = phải đổi mật khẩu ở lần đăng nhập tới
+addColumn('users', 'last_login_at', 'TEXT');
 addColumn('outbox', 'html', 'TEXT');
 addColumn('outbox', 'attach_html', 'TEXT');   // trang dùng để tạo PDF đính kèm
 addColumn('outbox', 'attach_name', 'TEXT');

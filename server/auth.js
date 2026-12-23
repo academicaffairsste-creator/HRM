@@ -30,12 +30,15 @@ export const MODULES = {
 export function publicUser(u) {
   return {
     id: u.id, username: u.username, fullName: u.full_name, email: u.email,
-    role: u.role, department: u.department, modules: MODULES[u.role] ?? [],
+    role: u.role, department: u.department, modules: MODULES[u.role] ?? [], mustChangePassword: !!u.must_change,
   };
 }
 
+/** Phần dấu vân tay của mật khẩu: đổi/cấp lại mật khẩu thì mọi phiên đăng nhập cũ hết hiệu lực. */
+const tokenVersion = (user) => crypto.createHash('sha256').update(user.password_hash).digest('hex').slice(0, 12);
+
 export function issueToken(res, user) {
-  const token = jwt.sign({ sub: user.id }, SECRET, { expiresIn: `${TTL_HOURS}h` });
+  const token = jwt.sign({ sub: user.id, v: tokenVersion(user) }, SECRET, { expiresIn: `${TTL_HOURS}h` });
   res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -48,9 +51,10 @@ export function requireAuth(req, res, next) {
   const token = req.cookies?.[COOKIE];
   if (!token) return res.status(401).json({ error: 'Chưa đăng nhập' });
   try {
-    const { sub } = jwt.verify(token, SECRET);
+    const { sub, v } = jwt.verify(token, SECRET);
     const user = get('SELECT * FROM users WHERE id = ? AND active = 1', sub);
     if (!user) return res.status(401).json({ error: 'Tài khoản không còn hiệu lực' });
+    if (v !== tokenVersion(user)) return res.status(401).json({ error: 'Mật khẩu đã thay đổi, vui lòng đăng nhập lại' });
     req.user = user;
     next();
   } catch {

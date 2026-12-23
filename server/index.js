@@ -17,6 +17,8 @@ import payrollRoutes from './routes/payroll.js';
 import trainingRoutes, { runTrainingReminders } from './routes/training.js';
 import employeeRoutes from './routes/employees.js';
 import reportRoutes from './routes/reports.js';
+import { auditMutations, pruneAudit } from './audit.js';
+import { startAutoBackup } from './backup.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 3001);
@@ -25,17 +27,25 @@ seedIfEmpty();
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 'loopback');
+app.set('trust proxy', process.env.TRUST_PROXY || 'loopback'); // đặt TRUST_PROXY=1 khi đứng sau reverse proxy (Caddy, Nginx…)
 app.use(express.json({ limit: '25mb' }));   // attendance logs arrive as JSON rows
 app.use(cookieParser());
 app.use((_req, res, next) => {
-  res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' });
+  res.set({
+    'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  });
+  if (process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false') res.set('Strict-Transport-Security', 'max-age=15552000');
   next();
 });
 
 const api = express.Router();
+api.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }); // dữ liệu nhân sự không được lưu cache
 api.use('/auth', authRoutes);
 api.use(requireAuth);
+// Tài khoản bị buộc đổi mật khẩu chỉ được gọi /auth/* cho tới khi đổi xong.
+api.use((req, res, next) => (req.user.must_change ? res.status(403).json({ error: 'Vui lòng đổi mật khẩu trước khi tiếp tục', code: 'must_change' }) : next()));
+api.use(auditMutations);
 api.use('/notifications', notificationRoutes); // every role
 // Every module is gated by role on the server; see MODULES in auth.js.
 api.use('/users', requireModule('accounts'), userRoutes);
@@ -64,6 +74,8 @@ app.use((err, _req, res, _next) => {
 });
 
 runTrainingReminders();
+pruneAudit();
+startAutoBackup();
 setInterval(runTrainingReminders, 60 * 60 * 1000).unref();
 
 app.listen(PORT, () => {

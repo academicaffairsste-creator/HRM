@@ -5,6 +5,8 @@ import { ROLE_LABEL } from '../lib/modules.js';
 import { Loading, Modal, PageHead, useLoad, useToast } from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 import { EmptyState, ErrorState } from '../components/States.jsx';
+import { Pager, SortTh, useSortPage } from '../components/DataTable.jsx';
+import { fileSize } from '../lib/format.js';
 
 const ROLE_NOTE = {
   admin: 'Toàn quyền, kể cả quản lý tài khoản',
@@ -19,6 +21,16 @@ export default function Accounts() {
   const toast = useToast();
   const { data, loading, reload } = useLoad(() => api.get('/users'), []);
   const outbox = useLoad(() => (tab === 'mail' ? api.get('/users/outbox') : Promise.resolve(null)), [tab]);
+  const [q, setQ] = useState('');
+  const audit = useLoad(() => (tab === 'audit' ? api.get('/users/audit?q=' + encodeURIComponent(q)) : Promise.resolve(null)), [tab, q]);
+  const auditTable = useSortPage(audit.data, { at: (x) => x.at, user: (x) => x.username, action: (x) => x.action }, { pageSize: 25 });
+  const backups = useLoad(() => (tab === 'backup' ? api.get('/users/backups') : Promise.resolve(null)), [tab]);
+  const [backingUp, setBackingUp] = useState(false);
+  const backupNow = async () => {
+    setBackingUp(true);
+    try { await api.post('/users/backups'); toast('Đã sao lưu dữ liệu'); backups.reload(); }
+    catch (e) { toast(e.message, 'err'); } finally { setBackingUp(false); }
+  };
 
   const toggleActive = async (u) => {
     try { await api.patch(`/users/${u.id}`, { active: !u.active }); toast(u.active ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản'); reload(); }
@@ -33,6 +45,8 @@ export default function Accounts() {
       <div className="row" style={{ gap: 8 }}>
         <button className={`chip ${tab === 'users' ? 'on' : ''}`} onClick={() => setTab('users')}>Người dùng</button>
         <button className={`chip ${tab === 'mail' ? 'on' : ''}`} onClick={() => setTab('mail')}>Nhật ký email</button>
+        <button className={`chip ${tab === 'audit' ? 'on' : ''}`} onClick={() => setTab('audit')}>Nhật ký thao tác</button>
+        <button className={`chip ${tab === 'backup' ? 'on' : ''}`} onClick={() => setTab('backup')}>Sao lưu</button>
       </div>
 
       {tab === 'users' && (
@@ -45,13 +59,14 @@ export default function Accounts() {
           <div className="card" style={{ padding: '8px 16px' }}>
             {loading && !data ? <Loading h={240} /> : (
               <div className="tbl-wrap"><table>
-                <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Vai trò</th><th>Phòng ban</th><th>Email</th><th>Trạng thái</th><th /></tr></thead>
+                <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Vai trò</th><th>Phòng ban</th><th>Email</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th><th /></tr></thead>
                 <tbody>{data?.map((u) => (
                   <tr key={u.id} style={{ opacity: u.active ? 1 : 0.55 }}>
                     <td><b>{u.username}</b></td><td>{u.fullName}</td>
                     <td><span className={`tg ${u.role === 'manager' ? '' : 'g'}`}>{ROLE_LABEL[u.role]}</span></td>
                     <td>{u.department ?? '—'}</td><td className="muted">{u.email ?? '—'}</td>
-                    <td>{u.active ? 'Hoạt động' : 'Đã khóa'}</td>
+                    <td className="muted">{u.lastLoginAt ?? 'Chưa đăng nhập'}</td>
+                    <td>{u.active ? 'Hoạt động' : 'Đã khóa'}{u.mustChange && <span className="tg" style={{ marginLeft: 6 }} title="Sẽ phải đặt mật khẩu mới ở lần đăng nhập tới">Chờ đổi mật khẩu</span>}</td>
                     <td className="r">
                       <div className="row end" style={{ gap: 6 }}>
                         <button className="bt2 sm" onClick={() => setEditing(u)}>Sửa</button>
@@ -76,6 +91,43 @@ export default function Accounts() {
                 <tr key={m.id} title={m.body ?? ''}><td className="muted">{m.created_at}</td><td><span className="tg n">{m.kind}</span></td><td>{m.to_email}</td><td>{m.subject}</td><td>{{ sent: <span className="tg g">Đã gửi</span>, failed: <span className="tg" title={m.error ?? ''}>Lỗi</span>, logged: <span className="tg n">Chỉ ghi nhật ký</span> }[m.status] ?? <span className="tg n">Đang chờ</span>}</td></tr>
               ))}</tbody>
             </table>{outbox.data.length === 0 && <EmptyState>Chưa có email nào.</EmptyState>}</div>
+          )}
+        </div>
+      )}
+
+      {tab === 'audit' && (
+        <div className="card" style={{ padding: '8px 16px' }}>
+          <div className="row wrap" style={{ padding: '8px 0' }}>
+            <input style={{ maxWidth: 320 }} placeholder="Tìm theo người dùng, thao tác, nội dung…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <span className="muted">Ghi lại mọi thao tác thay đổi dữ liệu, giữ 1 năm. Không ghi mật khẩu.</span>
+          </div>
+          {!audit.data ? <Loading h={240} /> : (
+            <div className="tbl-wrap"><table>
+              <thead><tr><SortTh id="at" table={auditTable}>Thời gian</SortTh><SortTh id="user" table={auditTable}>Người dùng</SortTh><SortTh id="action" table={auditTable}>Thao tác</SortTh><th>Chi tiết</th><th>IP</th></tr></thead>
+              <tbody>{auditTable.view.map((x) => (
+                <tr key={x.id}><td className="muted" style={{ whiteSpace: 'nowrap' }}>{x.at}</td><td>{x.username ?? '—'}</td><td><b>{x.action}</b>{x.entityId && <span className="muted"> #{x.entityId}</span>}</td>
+                  <td className="muted" style={{ maxWidth: 360, whiteSpace: 'normal' }}>{x.detail ?? ''}</td><td className="muted">{x.ip ?? ''}</td></tr>
+              ))}</tbody>
+            </table>{audit.data.length === 0 && <EmptyState>Chưa có thao tác nào khớp.</EmptyState>}<Pager table={auditTable} /></div>
+          )}
+        </div>
+      )}
+
+      {tab === 'backup' && (
+        <div className="card">
+          <div className="row between wrap">
+            <div><h3>Sao lưu dữ liệu</h3><div className="muted" style={{ marginTop: 4 }}>Server tự sao lưu mỗi ngày (giữ 14 bản). Bản thủ công giữ 10 bản. Bản sao nằm trong thư mục <b>data/backups</b>. File tải lên (CV, tài liệu hồ sơ) nằm ở data/uploads, cần chép riêng.</div></div>
+            <button className="btn" onClick={backupNow} disabled={backingUp}>{backingUp ? 'Đang sao lưu…' : 'Sao lưu ngay'}</button>
+          </div>
+          {!backups.data ? <Loading h={160} /> : (
+            <div className="tbl-wrap" style={{ marginTop: 10 }}><table>
+              <thead><tr><th>Bản sao</th><th>Loại</th><th>Thời gian</th><th className="r">Dung lượng</th><th /></tr></thead>
+              <tbody>{backups.data.map((b) => (
+                <tr key={b.name}><td>{b.name}</td><td><span className={`tg ${b.kind === 'auto' ? 'n' : 'g'}`}>{b.kind === 'auto' ? 'Tự động' : 'Thủ công'}</span></td>
+                  <td className="muted">{new Date(b.createdAt).toLocaleString('vi-VN')}</td><td className="r">{fileSize(b.size)}</td>
+                  <td className="r"><a className="bt2 sm" style={{ textDecoration: 'none', display: 'inline-block' }} href={`/api/users/backups/${b.name}`}><Icon name="download" size={14} inline />Tải về</a></td></tr>
+              ))}</tbody>
+            </table>{backups.data.length === 0 && <EmptyState>Chưa có bản sao lưu nào.</EmptyState>}</div>
           )}
         </div>
       )}
@@ -122,6 +174,7 @@ function UserForm({ user, self, onClose, onSaved }) {
         <label className="field"><div className="fl">{user ? 'Đặt lại mật khẩu (để trống nếu giữ nguyên)' : 'Mật khẩu ban đầu (ít nhất 8 ký tự)'}</div>
           <input type="password" value={f.password} onChange={set('password')} required={!user} minLength={8} autoComplete="new-password" />
         </label>
+        <div className="muted">Người dùng sẽ phải đặt mật khẩu riêng ở lần đăng nhập tới, và các phiên đang mở của họ sẽ bị đăng xuất.</div>
         <div className="row end"><button type="button" className="bt2" onClick={onClose}>Hủy</button><button className="btn" disabled={busy}>Lưu</button></div>
       </form>
     </Modal>

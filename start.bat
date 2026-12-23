@@ -4,6 +4,9 @@ title HRM Web App
 cd /d "%~dp0"
 set "PORT=3001"
 set "URL=http://localhost:%PORT%"
+rem Hien tai khoan chay thu o trang dang nhap (chi nhung tai khoan chua doi mat khau mau).
+rem XOA dong "set DEMO_ACCOUNTS" ben duoi khi cho nguoi that dung.
+set "DEMO_ACCOUNTS=1"
 if exist smtp.local.bat call smtp.local.bat
 
 where node >nul 2>nul
