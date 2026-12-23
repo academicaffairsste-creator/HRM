@@ -16,6 +16,7 @@ import Accounts from './pages/Accounts.jsx';
 import Reports from './pages/Reports.jsx';
 import Requests from './pages/Requests.jsx';
 import MyArea from './pages/MyArea.jsx';
+import Help from './pages/Help.jsx';
 
 /** Route guard: the module must be in the user's server-issued module list. */
 function Guard({ module, children }) {
@@ -61,6 +62,7 @@ function AppRoutes() {
             <Route path="/dao-tao" element={<Guard module="training"><Training /></Guard>} />
             <Route path="/ho-so" element={<Guard module="profiles"><Profiles /></Guard>} />
             <Route path="/ho-so/:id" element={<Guard module="profiles"><ProfileDetail /></Guard>} />
+            <Route path="/huong-dan" element={<Help />} />
             <Route path="/don-tu" element={<Guard module="requests"><Requests /></Guard>} />
             <Route path="/ca-nhan" element={<Guard module="me"><MyArea /></Guard>} />
             <Route path="/bao-cao" element={<Guard module="reports"><Reports /></Guard>} />

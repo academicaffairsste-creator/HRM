@@ -12,6 +12,7 @@ npm run dev      # API :3001 + Vite :5173 (proxy /api) → mở http://localhost
 npm run build    # build client vào dist/
 npm start        # 1 tiến trình phục vụ cả API lẫn dist/ tại http://localhost:3001
 npm run check    # smoke test end-to-end trên DB tạm (136 kiểm tra, gồm phân quyền, bảo mật, sao lưu, đơn từ, vào/nghỉ việc, tuyển dụng → nhân viên)
+npm run check:ui # kiểm tra giao diện trên Edge/Chrome thật (cần npm run build trước): mọi trang × 3 vai trò × máy tính/iPhone, bàn phím, độ tương phản
 npm run seed     # XÓA toàn bộ dữ liệu và tạo lại dữ liệu mẫu
 ```
 
@@ -80,4 +81,5 @@ data/               DB + file upload (gitignored)
 - Email: `sendMail()` ghi vào `outbox`, rồi `mail.js` gửi qua SMTP nếu có cấu hình (trạng thái sent/failed/logged).
 - Excel đọc/ghi ở trình duyệt (`client/src/lib/sheet.js`, import động để giảm bundle); server chỉ nhận JSON đã chuẩn hóa.
 - Giao diện: dùng token và class trong `client/src/styles.css`, không hard-code màu mới (xem DESIGN.md). Animation dùng `framer-motion` với `EASE` từ `ui.jsx`; tôn trọng `prefers-reduced-motion` (đã bật `MotionConfig reducedMotion="user"`).
-- Sau khi sửa server, chạy `npm run check`; sau khi sửa client, chạy `npm run build`.
+- **Truy cập (a11y):** nút/ô nhập luôn có tên (chữ, `aria-label` hoặc `<label>`); dòng bảng bấm được phải có `tabIndex={0}` + Enter; hộp thoại dùng `Modal` (đã có bẫy Tab, Esc, trả tiêu điểm). Màu chữ mới phải đạt 4,5:1 (`scripts/contrast.mjs` kiểm tra các cặp token). Trang mới cần có `h1` (`PageHead`) và thêm vào `PAGES` của `scripts/ui-check.mjs`.
+- Sau khi sửa server, chạy `npm run check`; sau khi sửa client, chạy `npm run build` rồi `npm run check:ui`.

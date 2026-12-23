@@ -26,8 +26,8 @@ export default function Profiles() {
         <button className="btn tc" onClick={() => setAdding(true)}><Icon name="plus" size={16} inline />Thêm nhân viên</button>
       </PageHead>
       <div className="row wrap">
-        <input style={{ maxWidth: 320 }} placeholder="Tìm theo tên, mã NV, email…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select style={{ width: 180 }} value={dept} onChange={(e) => setDept(e.target.value)}>
+        <input style={{ maxWidth: 320 }} aria-label="Tìm nhân viên" placeholder="Tìm theo tên, mã NV, email…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select style={{ width: 180 }} aria-label="Phòng ban" value={dept} onChange={(e) => setDept(e.target.value)}>
           <option value="">Mọi phòng ban</option>
           {(depts.data ?? []).map((d) => <option key={d}>{d}</option>)}
         </select>
@@ -40,7 +40,8 @@ export default function Profiles() {
               <thead><tr><SortTh id="code" table={table}>Mã NV</SortTh><SortTh id="name" table={table}>Họ tên</SortTh><SortTh id="dept" table={table}>Phòng</SortTh><SortTh id="position" table={table}>Chức danh</SortTh><SortTh id="grade" table={table}>Cấp bậc</SortTh><SortTh id="join" table={table}>Ngày vào làm</SortTh><SortTh id="lcb" table={table} className="r">LCB</SortTh><SortTh id="status" table={table}>Trạng thái</SortTh></tr></thead>
               <tbody>
                 {table.view.map((e) => (
-                  <tr key={e.id} className="click" onClick={() => navigate(`/ho-so/${e.id}`)}>
+                  <tr key={e.id} className="click" onClick={() => navigate(`/ho-so/${e.id}`)}
+                    tabIndex={0} onKeyDown={(ev) => ev.key === 'Enter' && navigate(`/ho-so/${e.id}`)}>
                     <td className="muted">{e.code}</td><td><b>{e.fullName}</b></td><td>{e.department}</td><td>{e.position ?? '—'}</td>
                     <td>{e.grade ?? '—'}</td><td>{vnDate(e.joinDate)}</td><td className="r">{million(e.lcb)}</td>
                     <td>{e.status === 'active' ? <span className="tg g">Đang làm</span> : <span className="tg n">Đã nghỉ</span>}</td>

@@ -54,6 +54,7 @@ export default function Layout() {
 
   return (
     <div className="app">
+      <a href="#main" className="skip" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Bỏ qua điều hướng</a>
       <aside className="sd">
         <div className="lg"><span className="brand-mark"><BrandMark size={42} /></span><Wordmark /></div>
         <nav className="nav" aria-label="Điều hướng chính">
@@ -86,7 +87,7 @@ export default function Layout() {
         <ThemeToggle />
       </aside>
 
-      <main className="mn" ref={main}>
+      <main className="mn" id="main" ref={main} tabIndex={-1}>
         <div className="top">
           <span className="brand">Nhân sự · Renova</span>
           <div className="row" style={{ gap: 14 }}>
@@ -122,13 +123,16 @@ export default function Layout() {
 }
 
 function UserMenu({ user, onLogout }) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
     const close = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === 'Escape' && setOpen(false);
     document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
   }, []);
   return (
     <div className="me" ref={ref}>
@@ -140,6 +144,7 @@ function UserMenu({ user, onLogout }) {
           <motion.div className="menu" initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
             <div className="who"><b>{user.fullName}</b>{ROLE_LABEL[user.role]}{user.department ? ` · ${user.department}` : ''}</div>
+            <button onClick={() => { setOpen(false); navigate('/huong-dan'); }}>Hướng dẫn sử dụng</button>
             <button onClick={() => { setOpen(false); setPw(true); }}>Đổi mật khẩu</button>
             <button onClick={onLogout}>Đăng xuất</button>
           </motion.div>

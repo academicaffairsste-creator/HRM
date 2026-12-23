@@ -36,12 +36,27 @@ export function ToastProvider({ children }) {
 }
 
 // ── Modal ───────────────────────────────────────────────────────
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({ open, onClose, children, wide, label }) {
+  const box = useRef(null);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === 'Escape' && onClose?.();
+    // Bàn phím: giữ Tab trong hộp thoại, Esc để đóng, trả tiêu điểm về nút đã mở nó.
+    const opener = document.activeElement;
+    const first = () => box.current?.querySelector('input:not([type="checkbox"]), textarea, select') ?? box.current?.querySelector(FOCUSABLE);
+    const t = setTimeout(() => (first() ?? box.current)?.focus({ preventScroll: true }), 60);
+    const onKey = (e) => {
+      if (e.key === 'Escape') return onClose?.();
+      if (e.key !== 'Tab' || !box.current) return;
+      const items = [...box.current.querySelectorAll(FOCUSABLE)].filter((x) => x.offsetParent !== null);
+      if (!items.length) return e.preventDefault();
+      const at = items.indexOf(document.activeElement);
+      if (e.shiftKey && (at <= 0)) { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (!e.shiftKey && (at === -1 || at === items.length - 1)) { e.preventDefault(); items[0].focus(); }
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { clearTimeout(t); window.removeEventListener('keydown', onKey); if (opener instanceof HTMLElement && document.contains(opener)) opener.focus({ preventScroll: true }); };
   }, [open, onClose]);
   // Gắn thẳng vào body: trang có hiệu ứng filter nên position:fixed bên trong nó sẽ lệch khỏi màn hình
   return createPortal(
@@ -49,7 +64,7 @@ export function Modal({ open, onClose, children, wide, label }) {
       {open && (
         <motion.div className="mo" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-          <motion.div className={`md ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={label}
+          <motion.div ref={box} tabIndex={-1} className={`md ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={label}
             initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }} transition={{ duration: 0.32, ease: EASE }}>
             {children}

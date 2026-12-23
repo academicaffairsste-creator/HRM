@@ -63,7 +63,7 @@ export default function Training() {
   return (
     <>
       <PageHead title="Kế hoạch đào tạo" sub="Khóa học · Vendor · Giảng viên">
-        <select style={{ width: 110 }} value={year} onChange={(e) => setYear(Number(e.target.value))}>
+        <select style={{ width: 110 }} aria-label="Năm" value={year} onChange={(e) => setYear(Number(e.target.value))}>
           {[-1, 0, 1].map((d) => { const y = new Date().getFullYear() + d; return <option key={y} value={y}>{y}</option>; })}
         </select>
         <button className="btn tc" onClick={toggleForm}>{showForm ? <><Icon name="close" size={16} inline />Đóng</> : <><Icon name="plus" size={16} inline />Thêm chương trình đào tạo</>}</button>
@@ -116,7 +116,8 @@ export default function Training() {
           </div>
           {loading && !data ? <Loading h={160} /> : data?.programs.map((s) => (
             <div key={s.id} className="tl-row">
-              <div style={{ gridColumn: 1, gridRow: 1, padding: '8px 4px', cursor: 'pointer' }} onClick={() => setDetail(s)}>
+              <div style={{ gridColumn: 1, gridRow: 1, padding: '8px 4px', cursor: 'pointer' }} onClick={() => setDetail(s)}
+                role="button" tabIndex={0} onKeyDown={(ev) => ev.key === 'Enter' && setDetail(s)}>
                 <b>{s.course}</b>
                 <div className="muted" style={{ fontSize: 11 }}>{s.vendor || '—'} · {s.trainer || '—'} · {s.participants} học viên</div>
               </div>

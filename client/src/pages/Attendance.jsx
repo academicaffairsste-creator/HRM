@@ -47,7 +47,7 @@ export default function Attendance() {
     <>
       <PageHead title="Chấm công" sub="Import · Kiểm tra · Khóa kỳ">
         <span className="lb">Kỳ</span>
-        <select style={{ width: 170 }} value={period} onChange={(e) => setPeriod(e.target.value)}>
+        <select style={{ width: 170 }} aria-label="Kỳ công" value={period} onChange={(e) => setPeriod(e.target.value)}>
           {periods.map((p) => <option key={p} value={p}>{periodRange(p)}</option>)}
         </select>
       </PageHead>
@@ -72,7 +72,7 @@ export default function Attendance() {
             {data && <div className="muted">{data.records ? `${num(data.records, 0)} bản ghi đã đọc · ` : ''}{data.rows.length} nhân viên</div>}
           </div>
           <div className="row">
-            <select style={{ width: 170 }} value={dept} onChange={(e) => setDept(e.target.value)}>
+            <select style={{ width: 170 }} aria-label="Phòng ban" value={dept} onChange={(e) => setDept(e.target.value)}>
               <option value="">Mọi phòng ban</option>
               {(depts.data ?? []).map((d) => <option key={d}>{d}</option>)}
             </select>
@@ -303,7 +303,7 @@ function MonthlyImport({ period, onSaved }) {
         </FileDrop>
         <div className="col" style={{ width: 260 }}>
           <div className="row" style={{ gap: 8 }}>
-            <select value={tplMonths} onChange={(e) => setTplMonths(Number(e.target.value))} style={{ width: 120 }}>
+            <select aria-label="Số tháng trong file mẫu" value={tplMonths} onChange={(e) => setTplMonths(Number(e.target.value))} style={{ width: 120 }}>
               <option value={1}>1 tháng</option><option value={3}>3 tháng</option><option value={6}>6 tháng</option>
             </select>
             <button className="bt2 fx" onClick={template}>⬇ File mẫu</button>

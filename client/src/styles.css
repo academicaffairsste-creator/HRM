@@ -22,7 +22,7 @@
   --ink: #2b2b26;
   --ink-strong: #1d1d1a;
   --muted: #6b6a5f;
-  --muted-2: #8a8576;
+  --muted-2: #736e60;
   --danger: #a44a3f;
   --accent: #4a5a45;      /* sage khi dùng làm chữ/viền */
   --on-sage: #f7f3ec;     /* chữ trên nền sage */
@@ -63,7 +63,7 @@
   --ink-strong: #f6f3ea;
   --muted: #b3b0a3;
   --muted-2: #98958a;
-  --danger: #b95a4e;
+  --danger: #d9776a;
   --accent: #abc29d;
   --text-2: #c4c1b5;
   --tag-ink: #cde0c1;
@@ -83,6 +83,10 @@ a { color: var(--accent); } a:hover { color: var(--terra); }
 b, strong { font-weight: 500; }
 button { font-family: inherit; }
 :focus-visible { outline: 2px solid var(--terra); outline-offset: 2px; }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 100; background: var(--sage); color: var(--on-sage); padding: 10px 16px; border-radius: 12px; text-decoration: none; transition: top .15s; }
+.skip:focus { top: 12px; }
+.mn:focus, .md:focus { outline: none; }
+tr.click:focus-visible { outline-offset: -2px; }
 
 /* ── App frame ─────────────────────────────────────────────── */
 .app { height: 100vh; height: 100dvh; width: 100%; background: var(--paper); display: flex; overflow: hidden; position: relative; }
@@ -417,3 +421,7 @@ th.r .th-btn { justify-content: flex-end; }
 @media (max-width: 720px) { .ch-axis, .ch-val { font-size: 17px; } .bl-row { grid-template-columns: 84px 1fr auto; } }
 .icn.after { margin-left: 6px; vertical-align: -3px; }
 .lg { padding-top: 6px; }
+
+.help-item { border-top: 1px solid var(--line); padding: 10px 2px; }
+.help-item summary { cursor: pointer; font-weight: 700; }
+.help-item p { margin: 8px 0 0; line-height: 1.65; color: var(--text-2); }

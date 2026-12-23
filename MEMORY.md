@@ -48,6 +48,7 @@ Ghi lại *vì sao* dự án được làm như hiện tại, để người (ho
 
 ## Lịch sử
 
+- 2026-12-23: Nhóm 5 (chất lượng): `npm run check:ui` (trình duyệt thật: lỗi script, tràn ngang, tên cho nút/ô nhập, bàn phím với hộp thoại, giao diện tối, độ tương phản), sửa màu muted-2/danger chưa đạt, skip link, bẫy Tab trong hộp thoại, dòng bảng bấm bằng Enter, trang Hướng dẫn sử dụng theo vai trò, README.md. Chưa làm được: thử trên iPhone thật.
 - 2026-12-23: Nhóm 4 (nghiệp vụ còn thiếu): vai trò Nhân viên tự xem (/ca-nhan), đơn nghỉ phép / làm thêm giờ do HR duyệt (/don-tu), danh sách việc vào/nghỉ việc trong hồ sơ, tuyển dụng nối tiếp tới kết quả phỏng vấn → offer → tiếp nhận thành nhân viên. users được dựng lại để thêm vai trò `employee` (migration trong db.js). Smoke test 136 kiểm tra. Chưa làm: trưởng phòng duyệt đơn (đụng quy tắc manager chỉ vào Tuyển dụng), quên mật khẩu qua email.
 - 2026-12-03 (đợt 2): Bộ tính lương theo file "Data SCA"; import/xuất Excel cùng cột; chấm công theo file mẫu tháng (nhiều sheet, nhiều file); tuyển dụng thêm mô tả công việc và yêu cầu ứng viên, "Gợi ý tạo JD", thông báo trong app + email (SMTP); công ty giả lập 103 người; smoke test 35 kiểm tra.
 - 2026-12-03: Đổi toàn bộ font sang Arial; tiêu đề và số liệu in đậm để giữ thứ bậc chữ.

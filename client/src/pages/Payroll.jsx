@@ -83,7 +83,7 @@ export default function Payroll() {
   return (
     <>
       <PageHead title="Bảng lương" sub={`Tháng ${Number(period.slice(5))} · Công chuẩn ${data?.standardDays ?? '—'} · Review · Gửi phiếu`}>
-        <select style={{ width: 170 }} value={period} onChange={(e) => { setPeriod(e.target.value); setImported(null); setPicked(new Set()); }}>
+        <select style={{ width: 170 }} aria-label="Kỳ lương" value={period} onChange={(e) => { setPeriod(e.target.value); setImported(null); setPicked(new Set()); }}>
           {periods.map((p) => <option key={p} value={p}>{periodRange(p)}</option>)}
         </select>
         <button className="bt2" onClick={() => fileInput.current?.click()}>⬆ Import file lương & phụ cấp</button>
@@ -109,7 +109,7 @@ export default function Payroll() {
         {['', ...(depts.data ?? [])].map((d) => (
           <button key={d || 'all'} className={`chip ${dept === d ? 'on' : ''}`} onClick={() => { setDept(d); setSelId(null); }}>{d || 'Tất cả'}</button>
         ))}
-        <input style={{ width: 220, marginLeft: 'auto' }} placeholder="Tìm mã NV, họ tên…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input style={{ width: 220, marginLeft: 'auto' }} aria-label="Tìm nhân viên" placeholder="Tìm mã NV, họ tên…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       <div className="grid4">
@@ -131,7 +131,8 @@ export default function Payroll() {
                 </thead>
                 <tbody>
                   {table.view.map((e) => (
-                    <tr key={e.employeeId} className={`click ${sel?.employeeId === e.employeeId ? 'sel' : ''}`} onClick={() => setSelId(e.employeeId)}>
+                    <tr key={e.employeeId} className={`click ${sel?.employeeId === e.employeeId ? 'sel' : ''}`} onClick={() => setSelId(e.employeeId)}
+                      tabIndex={0} onKeyDown={(ev) => ev.key === 'Enter' && ev.target === ev.currentTarget && setSelId(e.employeeId)}>
                       <td onClick={(ev) => ev.stopPropagation()}><input type="checkbox" style={{ width: 'auto' }} aria-label={`Chọn ${e.name}`}
                         checked={picked.has(e.employeeId)} onChange={(ev) => toggle([e.employeeId], ev.target.checked)} /></td>
                       <td className="muted">{e.code}</td><td>{e.name}</td><td>{e.department}</td>
