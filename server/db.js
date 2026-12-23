@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   full_name TEXT NOT NULL,
   email TEXT,
-  role TEXT NOT NULL CHECK (role IN ('admin','hr','manager')),
+  role TEXT NOT NULL CHECK (role IN ('admin','hr','manager','employee')),
   department TEXT,
   active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -238,6 +238,35 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 `);
 
+// Thêm vai trò 'employee' (nhân viên tự xem): CSDL cũ có CHECK chưa cho phép nên phải dựng lại bảng users.
+{
+  const sql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'").get()?.sql ?? '';
+  if (!sql.includes("'employee'")) {
+    const have = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+    const cols = ['id', 'username', 'password_hash', 'full_name', 'email', 'role', 'department', 'active', 'created_at', 'must_change', 'last_login_at']
+      .filter((c) => have.includes(c)).join(', ');
+    db.exec('PRAGMA foreign_keys = OFF');
+    db.exec(`
+      CREATE TABLE users_new (
+        id INTEGER PRIMARY KEY,
+        username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        password_hash TEXT NOT NULL,
+        full_name TEXT NOT NULL,
+        email TEXT,
+        role TEXT NOT NULL CHECK (role IN ('admin','hr','manager','employee')),
+        department TEXT,
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        must_change INTEGER NOT NULL DEFAULT 0,
+        last_login_at TEXT
+      );
+      INSERT INTO users_new(${cols}) SELECT ${cols} FROM users;
+      DROP TABLE users;
+      ALTER TABLE users_new RENAME TO users;`);
+    db.exec('PRAGMA foreign_keys = ON');
+  }
+}
+
 // Cột bổ sung sau v2 (thêm tại chỗ, không xóa dữ liệu).
 function addColumn(table, column, type) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
@@ -255,6 +284,37 @@ CREATE TABLE IF NOT EXISTS audit_log (
   ip TEXT
 );
 CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log(at);
+
+-- Đơn nghỉ phép / làm thêm giờ do nhân viên gửi, HR duyệt.
+CREATE TABLE IF NOT EXISTS requests (
+  id INTEGER PRIMARY KEY,
+  employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('leave','ot')),
+  leave_type TEXT,                       -- annual | sick | unpaid | other (chỉ với kind = leave)
+  start_date TEXT NOT NULL,              -- ot: ngày làm thêm
+  end_date TEXT NOT NULL,
+  amount REAL NOT NULL,                  -- leave: số ngày; ot: số giờ
+  reason TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','cancelled')),
+  reviewed_by INTEGER REFERENCES users(id),
+  reviewed_at TEXT,
+  review_note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS requests_emp ON requests(employee_id, kind, start_date);
+
+-- Danh sách việc khi nhân viên mới vào / nghỉ việc.
+CREATE TABLE IF NOT EXISTS checklist_items (
+  id INTEGER PRIMARY KEY,
+  employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('onboarding','offboarding')),
+  label TEXT NOT NULL,
+  sort INTEGER NOT NULL DEFAULT 0,
+  done INTEGER NOT NULL DEFAULT 0,
+  done_at TEXT,
+  done_by INTEGER REFERENCES users(id)
+);
+CREATE INDEX IF NOT EXISTS checklist_emp ON checklist_items(employee_id, kind);
 `);
 addColumn('users', 'must_change', 'INTEGER NOT NULL DEFAULT 0');  // 1 = phải đổi mật khẩu ở lần đăng nhập tới
 addColumn('users', 'last_login_at', 'TEXT');
@@ -264,11 +324,17 @@ addColumn('outbox', 'attach_name', 'TEXT');
 addColumn('recruitment_requests', 'screen_keywords', 'TEXT');
 addColumn('dim_candidate', 'cv_text', 'TEXT');
 addColumn('dim_candidate', 'priority', 'INTEGER');               // 1/2/3 do HR đặt; NULL = tự động
-addColumn('dim_candidate', 'stage', "TEXT NOT NULL DEFAULT 'new'"); // new | sent | approved | rejected | invited
+addColumn('dim_candidate', 'stage', "TEXT NOT NULL DEFAULT 'new'"); // new | sent | approved | rejected | invited | passed | failed | offered | accepted | declined | hired
 addColumn('dim_candidate', 'review_note', 'TEXT');
 addColumn('dim_candidate', 'interview_at', 'TEXT');
 addColumn('dim_candidate', 'interview_place', 'TEXT');
 addColumn('dim_candidate', 'invited_at', 'TEXT');
+addColumn('users', 'employee_id', 'INTEGER REFERENCES employees(id)');  // vai trò employee: hồ sơ của chính người đó
+addColumn('dim_candidate', 'interview_note', 'TEXT');
+addColumn('dim_candidate', 'offer_salary', 'REAL');
+addColumn('dim_candidate', 'offer_start', 'TEXT');
+addColumn('dim_candidate', 'offered_at', 'TEXT');
+addColumn('dim_candidate', 'hired_employee_id', 'INTEGER');
 
 db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
 

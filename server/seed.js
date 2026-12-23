@@ -18,6 +18,8 @@ export const DEMO_ACCOUNTS = [
   { username: 'tp.khoa', password: 'Tp@12345', fullName: 'Đặng Khoa', email: 'khoa.dang@renova.vn', role: 'manager', department: 'Kho vận' },
   { username: 'tp.vy', password: 'Tp@12345', fullName: 'Phạm Vy', email: 'vy.pham@renova.vn', role: 'manager', department: 'Marketing' },
   { username: 'tp.son', password: 'Tp@12345', fullName: 'Bùi Sơn', email: 'son.bui@renova.vn', role: 'manager', department: 'Chăm sóc khách hàng' },
+  // Nhân viên tự xem: gắn với một nhân viên Kỹ thuật khi tạo dữ liệu mẫu.
+  { username: 'nv.demo', password: 'Nv@12345', fullName: 'Nhân viên mẫu', email: null, role: 'employee', department: 'Kỹ thuật' },
 ];
 
 // [department, [[level, count, title], …]]
@@ -74,7 +76,7 @@ export function seed() {
   const periods = [-2, -1, 0].map((d) => currentPeriod(new Date(Y, M - 1 + d, 1)));
 
   tx(() => {
-    for (const a of DEMO_ACCOUNTS) {
+    for (const a of DEMO_ACCOUNTS.filter((x) => x.role !== 'employee')) {
       run('INSERT INTO users(username, password_hash, full_name, email, role, department) VALUES (?,?,?,?,?,?)',
         a.username, bcrypt.hashSync(a.password, 10), a.fullName, a.email, a.role, a.department);
     }
@@ -252,6 +254,14 @@ export function seed() {
           `${isoDate(new Date(py, pm, 5))} 09:00:00`);
       }
     }
+    // Tài khoản nhân viên mẫu + vài đơn để xem thử luồng duyệt.
+    const nv = get("SELECT * FROM employees WHERE department = 'Kỹ thuật' AND level = 'Staff' AND status = 'active' ORDER BY id LIMIT 1");
+    const demo = DEMO_ACCOUNTS.find((x) => x.role === 'employee');
+    run('INSERT INTO users(username, password_hash, full_name, email, role, department, employee_id) VALUES (?,?,?,?,?,?,?)',
+      demo.username, bcrypt.hashSync(demo.password, 10), nv.full_name, nv.email, 'employee', nv.department, nv.id);
+    const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return isoDate(d); };
+    run("INSERT INTO requests(employee_id, kind, leave_type, start_date, end_date, amount, reason) VALUES (?, 'leave', 'annual', ?, ?, 1, 'Việc gia đình')", nv.id, day(5), day(5));
+    run("INSERT INTO requests(employee_id, kind, start_date, end_date, amount, reason, status, reviewed_at, review_note) VALUES (?, 'ot', ?, ?, 3, 'Hỗ trợ release', 'approved', datetime('now'), 'OK')", nv.id, day(-3), day(-3));
     // Notifications matching the seeded recruitment state.
     const uid = (u) => get('SELECT id FROM users WHERE username = ?', u).id;
     for (const u of ['admin', 'hr.lan']) {
@@ -271,7 +281,7 @@ export function seedIfEmpty() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href && process.argv.includes('--reset')) {
   const tables = ['notifications', 'training_participants', 'training_programs', 'payslips', 'payroll_inputs', 'recruitment_requests',
-    'attendance', 'periods', 'documents', 'contracts', 'employees', 'outbox', 'settings', 'users'];
+    'attendance', 'periods', 'requests', 'checklist_items', 'documents', 'contracts', 'employees', 'outbox', 'settings', 'users'];
   tx(() => { for (const t of tables) db.exec(`DELETE FROM ${t}`); });
   seed();
   console.log('Đã xóa và tạo lại dữ liệu mẫu.');

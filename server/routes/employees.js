@@ -4,7 +4,8 @@ import multer from 'multer';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { all, get, run, UPLOAD_DIR } from '../db.js';
+import { all, get, run, tx, UPLOAD_DIR } from '../db.js';
+import { checklistOf, startChecklist, KINDS } from '../checklists.js';
 import { bad, conflict, notFound, num, str, required } from '../util.js';
 
 const r = Router();
@@ -81,6 +82,7 @@ r.get('/:id', (req, res) => {
     ...view(e),
     contracts: all('SELECT id, type, start_date AS startDate, end_date AS endDate, status FROM contracts WHERE employee_id = ? ORDER BY start_date', e.id),
     documents: all('SELECT id, name, size, uploaded_at AS uploadedAt FROM documents WHERE employee_id = ? ORDER BY id DESC', e.id),
+    checklists: checklistOf(e.id),
     payslips: all('SELECT period, gross, deduction, net, sent_at AS sentAt FROM payslips WHERE employee_id = ? ORDER BY period DESC', e.id),
     trainings: all(`SELECT t.id, t.course, t.year, t.from_month AS fromMonth, t.to_month AS toMonth, p.result
                     FROM training_participants p JOIN training_programs t ON t.id = p.program_id
@@ -114,6 +116,50 @@ r.patch('/:id', (req, res) => {
   sets.push(...ss); vals.push(...sv);
   if (b.code && str(b.code) !== e.code && get('SELECT 1 FROM employees WHERE code = ?', str(b.code))) throw conflict('Mã nhân viên đã tồn tại');
   if (sets.length) run(`UPDATE employees SET ${sets.join(', ')} WHERE id = ?`, ...vals, e.id);
+  res.json(view(load(e.id)));
+});
+
+// ── Vào / nghỉ việc ──────────────────────────────────────────────
+r.post('/:id/checklist/:kind', (req, res) => {
+  const e = load(req.params.id);
+  if (!KINDS.includes(req.params.kind)) throw notFound();
+  if (req.params.kind === 'offboarding' && e.status !== 'active') throw conflict('Nhân viên đã nghỉ việc');
+  const label = str(req.body?.label, 200);
+  if (label) {
+    const n = get('SELECT COALESCE(MAX(sort), -1) + 1 AS n FROM checklist_items WHERE employee_id = ? AND kind = ?', e.id, req.params.kind).n;
+    run('INSERT INTO checklist_items(employee_id, kind, label, sort) VALUES (?,?,?,?)', e.id, req.params.kind, label, n);
+  } else if (!startChecklist(e.id, req.params.kind)) throw conflict('Danh sách này đã được tạo');
+  res.status(201).json(checklistOf(e.id));
+});
+
+r.patch('/:id/checklist/items/:iid', (req, res) => {
+  const e = load(req.params.id);
+  const it = get('SELECT * FROM checklist_items WHERE id = ? AND employee_id = ?', Number(req.params.iid), e.id);
+  if (!it) throw notFound('Không tìm thấy việc');
+  const done = req.body?.done === true;
+  run('UPDATE checklist_items SET done = ?, done_at = ?, done_by = ? WHERE id = ?', done ? 1 : 0, done ? new Date().toLocaleString('sv-SE') : null, done ? req.user.id : null, it.id);
+  res.json(checklistOf(e.id));
+});
+
+r.delete('/:id/checklist/items/:iid', (req, res) => {
+  const e = load(req.params.id);
+  run('DELETE FROM checklist_items WHERE id = ? AND employee_id = ?', Number(req.params.iid), e.id);
+  res.json(checklistOf(e.id));
+});
+
+/** Hoàn tất nghỉ việc: cần xong hết danh sách; chuyển trạng thái, ghi ngày nghỉ và khóa tài khoản đăng nhập. */
+r.post('/:id/offboard', (req, res) => {
+  const e = load(req.params.id);
+  if (e.status !== 'active') throw conflict('Nhân viên đã nghỉ việc');
+  const list = checklistOf(e.id).offboarding;
+  if (!list.started) throw bad('Hãy tạo danh sách việc nghỉ việc trước');
+  if (list.done < list.total) throw bad(`Còn ${list.total - list.done} việc chưa xong trong danh sách nghỉ việc`);
+  const date = str(req.body?.leaveDate, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw bad('Chọn ngày nghỉ việc');
+  tx(() => {
+    run("UPDATE employees SET status = 'left', leave_date = ? WHERE id = ?", date, e.id);
+    run('UPDATE users SET active = 0 WHERE employee_id = ?', e.id);
+  });
   res.json(view(load(e.id)));
 });
 

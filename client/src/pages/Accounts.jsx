@@ -12,6 +12,7 @@ const ROLE_NOTE = {
   admin: 'Toàn quyền, kể cả quản lý tài khoản',
   hr: 'Tất cả mục HR, trừ quản lý tài khoản',
   manager: 'Chỉ mục Tuyển dụng của phòng mình',
+  employee: 'Chỉ xem phiếu lương, công và gửi đơn của chính mình',
 };
 
 export default function Accounts() {
@@ -64,7 +65,7 @@ export default function Accounts() {
                   <tr key={u.id} style={{ opacity: u.active ? 1 : 0.55 }}>
                     <td><b>{u.username}</b></td><td>{u.fullName}</td>
                     <td><span className={`tg ${u.role === 'manager' ? '' : 'g'}`}>{ROLE_LABEL[u.role]}</span></td>
-                    <td>{u.department ?? '—'}</td><td className="muted">{u.email ?? '—'}</td>
+                    <td>{u.department ?? '—'}{u.employeeCode ? ` · NV ${u.employeeCode}` : ''}</td><td className="muted">{u.email ?? '—'}</td>
                     <td className="muted">{u.lastLoginAt ?? 'Chưa đăng nhập'}</td>
                     <td>{u.active ? 'Hoạt động' : 'Đã khóa'}{u.mustChange && <span className="tg" style={{ marginLeft: 6 }} title="Sẽ phải đặt mật khẩu mới ở lần đăng nhập tới">Chờ đổi mật khẩu</span>}</td>
                     <td className="r">
@@ -138,7 +139,7 @@ export default function Accounts() {
 }
 
 function UserForm({ user, self, onClose, onSaved }) {
-  const [f, setF] = useState({ username: user?.username ?? '', fullName: user?.fullName ?? '', email: user?.email ?? '', role: user?.role ?? 'manager', department: user?.department ?? '', password: '' });
+  const [f, setF] = useState({ username: user?.username ?? '', fullName: user?.fullName ?? '', email: user?.email ?? '', role: user?.role ?? 'manager', department: user?.department ?? '', employeeCode: user?.employeeCode ?? '', password: '' });
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -168,7 +169,9 @@ function UserForm({ user, self, onClose, onSaved }) {
               {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </label>
-          <label className="field fx"><div className="fl">Phòng ban{f.role === 'manager' ? ' *' : ''}</div><input value={f.department} onChange={set('department')} required={f.role === 'manager'} /></label>
+          {f.role === 'employee'
+            ? <label className="field fx"><div className="fl">Mã nhân viên *</div><input value={f.employeeCode} onChange={set('employeeCode')} required placeholder="VD: 11005" /></label>
+            : <label className="field fx"><div className="fl">Phòng ban{f.role === 'manager' ? ' *' : ''}</div><input value={f.department} onChange={set('department')} required={f.role === 'manager'} /></label>}
         </div>
         <div className="muted">{ROLE_NOTE[f.role]}</div>
         <label className="field"><div className="fl">{user ? 'Đặt lại mật khẩu (để trống nếu giữ nguyên)' : 'Mật khẩu ban đầu (ít nhất 8 ký tự)'}</div>

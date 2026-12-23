@@ -48,6 +48,17 @@ const ICONS = {
     <rect x="9.8" y="4" width="4.5" height="16.5" rx="1.6" />
     <rect className="tint" x="16.1" y="8" width="4.5" height="12.5" rx="1.6" />
   </>,
+  // Đơn từ: tờ đơn có dấu tích
+  requests: <>
+    <path className="tint" d="M6 3.500h8.500L19 8v11.500a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19.500v-14A2 2 0 0 1 6 3.500z" />
+    <path d="M14.500 3.500V8H19M8.800 15l2.200 2.200 4-4.200" />
+  </>,
+  // Cá nhân: người trong vòng tròn
+  me: <>
+    <circle className="tint" cx="12" cy="12" r="9" />
+    <circle cx="12" cy="9.800" r="3" />
+    <path d="M6.500 18.200c.9-2.300 2.900-3.500 5.500-3.500s4.600 1.200 5.500 3.500" />
+  </>,
   // Tài khoản: khiên có ổ khóa
   accounts: <>
     <path className="tint" d="M12 3 4.500 6v5.500c0 4.600 3.100 8 7.500 9.500 4.400-1.500 7.500-4.900 7.500-9.500V6z" />

@@ -222,6 +222,86 @@ try {
   ok((await admin('GET', '/users/backups/..%2Fhrm.db')).status === 404, 'tên file sao lưu lạ bị từ chối');
   ok((await hr('POST', '/users/backups')).status === 403, 'HR thường không tạo được sao lưu');
 
+  // ── Nhóm 4: nhân viên tự xem, đơn từ, vào/nghỉ việc, tuyển dụng → nhân viên ──
+  const nv = client();
+  const nvLogin = await nv('POST', '/auth/login', { username: 'nv.demo', password: 'Nv@12345' });
+  ok(nvLogin.status === 200 && nvLogin.body.user.role === 'employee' && nvLogin.body.user.modules.join() === 'me', 'nhân viên chỉ có module cá nhân');
+  for (const url2 of ['/employees', '/payroll', '/recruitment', '/attendance', '/requests', '/reports', '/users', '/dashboard']) {
+    ok((await nv('GET', url2)).status === 403, `nhân viên bị chặn ${url2}`);
+  }
+  const nvMe = (await nv('GET', '/me')).body;
+  ok(nvMe.profile.department === 'Kỹ thuật' && nvMe.leave.quota === 12 && nvMe.requests.length === 2, 'nhân viên xem hồ sơ, số dư phép và đơn của mình');
+  ok(nvMe.payslips.length >= 1 && nvMe.attendance.length >= 1, 'thấy phiếu lương đã gửi và bảng công của mình');
+  ok((await nv('GET', `/me/payslip/${nvMe.payslips[0].period}`)).body.html.includes('<'), 'xem được phiếu lương đã gửi');
+  ok((await nv('GET', '/me/payslip/2019-01')).status === 404, 'kỳ chưa gửi phiếu thì không xem được');
+  ok((await tp('GET', '/me')).status === 403, 'trưởng phòng không vào được /me');
+
+  const weekday = (n) => { const d = new Date(); d.setDate(d.getDate() + n); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return d.toLocaleDateString('sv-SE'); };
+  const sat = (() => { const d = new Date(); d.setDate(d.getDate() + 20); while (d.getDay() !== 6) d.setDate(d.getDate() + 1); return d.toLocaleDateString('sv-SE'); })();
+  const d1 = weekday(40);
+  ok((await nv('POST', '/me/requests', { kind: 'leave', leaveType: 'annual', startDate: sat, endDate: sat })).status === 400, 'đơn nghỉ chỉ gồm cuối tuần bị từ chối');
+  ok((await nv('POST', '/me/requests', { kind: 'leave', leaveType: 'annual', startDate: d1, endDate: weekday(41) })).status === 201, 'gửi đơn nghỉ phép');
+  ok((await nv('POST', '/me/requests', { kind: 'leave', leaveType: 'annual', startDate: d1, endDate: d1 })).status === 409, 'đơn nghỉ trùng ngày bị từ chối');
+  ok((await nv('POST', '/me/requests', { kind: 'leave', leaveType: 'annual', startDate: weekday(60), endDate: weekday(90) })).status === 400, 'xin phép năm vượt số dư bị từ chối');
+  ok((await nv('POST', '/me/requests', { kind: 'ot', date: weekday(0), hours: 13, reason: 'x' })).status === 400, 'làm thêm quá 12 giờ/ngày bị từ chối');
+  ok((await nv('POST', '/me/requests', { kind: 'ot', date: weekday(0), hours: 2 })).status === 400, 'đơn làm thêm thiếu lý do bị từ chối');
+  const ot = await nv('POST', '/me/requests', { kind: 'ot', date: weekday(1), hours: 2, reason: 'Chạy báo cáo' });
+  ok(ot.status === 201 && ot.body.status === 'pending', 'gửi đơn làm thêm giờ');
+  ok((await hr('GET', '/notifications')).body.items.some((x) => x.title.startsWith('Đơn mới')), 'HR nhận thông báo có đơn mới');
+  ok((await nv('POST', `/me/requests/${ot.body.id}/cancel`)).status === 200 && (await nv('POST', `/me/requests/${ot.body.id}/cancel`)).status === 409, 'hủy đơn chờ duyệt, không hủy lại được');
+
+  const q = (await hr('GET', '/requests?status=pending')).body;
+  ok(q.pending >= 1 && q.rows.every((x) => x.status === 'pending'), 'HR xem danh sách đơn chờ duyệt');
+  const target = q.rows.find((x) => x.kind === 'leave');
+  ok((await tp('GET', '/requests')).status === 403, 'trưởng phòng không vào được Đơn từ');
+  ok((await hr('POST', `/requests/${target.id}/reject`, {})).status === 400, 'từ chối phải ghi lý do');
+  ok((await hr('POST', `/requests/${target.id}/approve`)).body.status === 'approved', 'HR duyệt đơn');
+  ok((await hr('POST', `/requests/${target.id}/approve`)).status === 409, 'đơn đã xử lý không duyệt lại được');
+  ok((await nv('GET', '/notifications')).body.items.some((x) => x.title.includes('đã được duyệt')), 'nhân viên nhận thông báo kết quả');
+  ok((await nv('POST', `/me/requests/${target.id}/cancel`)).status === 409, 'đơn đã duyệt thì không tự hủy được');
+  ok((await hr('GET', '/requests/summary')).body.rows.length >= 0, 'tổng hợp đơn đã duyệt theo tháng');
+
+  // Cấp tài khoản nhân viên theo mã, rồi cho nghỉ việc → tài khoản bị khóa.
+  const emps = (await hr('GET', '/employees')).body.filter((e) => e.status === 'active');
+  const target2 = emps[5];
+  ok((await admin('POST', '/users', { username: 'nv.moi', fullName: 'NV Mới', role: 'employee', password: 'Tam@12345' })).status === 400, 'tài khoản nhân viên thiếu mã nhân viên');
+  const acc = await admin('POST', '/users', { username: 'nv.moi', fullName: target2.fullName, role: 'employee', employeeCode: target2.code, password: 'Tam@12345' });
+  ok(acc.status === 201 && acc.body.employeeCode === target2.code, 'cấp tài khoản nhân viên gắn với hồ sơ');
+  ok((await admin('POST', '/users', { username: 'nv.trung', fullName: 'Trùng', role: 'employee', employeeCode: target2.code, password: 'Tam@12345' })).status === 409, 'một hồ sơ chỉ có một tài khoản');
+  ok((await hr('GET', `/employees/${target2.id}`)).body.checklists.offboarding.started === false, 'hồ sơ chưa có danh sách nghỉ việc');
+  const cl = await hr('POST', `/employees/${target2.id}/checklist/offboarding`);
+  ok(cl.status === 201 && cl.body.offboarding.total === 8 && cl.body.offboarding.done === 0, 'tạo danh sách việc nghỉ việc từ mẫu');
+  ok((await hr('POST', `/employees/${target2.id}/checklist/offboarding`)).status === 409, 'không tạo trùng danh sách');
+  ok((await hr('POST', `/employees/${target2.id}/offboard`, { leaveDate: '2026-12-31' })).status === 400, 'chưa xong việc thì chưa cho nghỉ việc');
+  let state = cl.body;
+  for (const it of state.offboarding.items) state = (await hr('PATCH', `/employees/${target2.id}/checklist/items/${it.id}`, { done: true })).body;
+  ok(state.offboarding.done === 8, 'đánh dấu xong từng việc');
+  const off = await hr('POST', `/employees/${target2.id}/offboard`, { leaveDate: '2026-12-31' });
+  ok(off.status === 200 && off.body.status === 'left' && off.body.leaveDate === '2026-12-31', 'hoàn tất nghỉ việc: đổi trạng thái, ghi ngày nghỉ');
+  ok((await client()('POST', '/auth/login', { username: 'nv.moi', password: 'Tam@12345' })).status === 401, 'tài khoản của người nghỉ việc bị khóa');
+
+  // Tuyển dụng: phỏng vấn → offer → nhận việc → tạo nhân viên.
+  const cid = c.id;
+  ok((await tp('POST', `/recruitment/candidates/${cid}/result`, { pass: true })).status === 403, 'trưởng phòng không ghi kết quả phỏng vấn');
+  ok((await hr('POST', `/recruitment/candidates/${cid}/offer`, { salary: 20000000, startDate: '2099-02-01' })).status === 409, 'chưa đạt phỏng vấn thì chưa gửi offer');
+  ok((await hr('POST', `/recruitment/candidates/${cid}/result`, {})).status === 400, 'kết quả phỏng vấn phải chọn đạt/không đạt');
+  ok((await hr('POST', `/recruitment/candidates/${cid}/result`, { pass: true, note: 'Tốt' })).body.candidates[0].stage === 'passed', 'ghi kết quả: đạt');
+  ok((await hr('POST', `/recruitment/candidates/${cid}/offer`, { salary: 500, startDate: '2099-02-01' })).status === 400, 'mức lương vô lý bị từ chối');
+  ok((await hr('POST', `/recruitment/candidates/${cid}/hire`, {})).status === 409, 'chưa nhận việc thì chưa tiếp nhận');
+  const offered = (await hr('POST', `/recruitment/candidates/${cid}/offer`, { salary: 20000000, startDate: '2099-02-01' })).body.candidates[0];
+  ok(offered.stage === 'offered' && offered.offerSalary === 20000000, 'gửi thư mời nhận việc');
+  await new Promise((r2) => setTimeout(r2, 200));
+  ok((await admin0('GET', '/users/outbox')).body.some((m) => m.kind === 'offer' && m.to_email === 'binh.tran@example.com'), 'offer vào hàng đợi email');
+  ok((await tp('GET', `${url}/candidates`)).body.candidates.every((x) => x.offerSalary === undefined), 'trưởng phòng không thấy mức lương offer');
+  ok((await hr('POST', `/recruitment/candidates/${cid}/offer-response`, { accepted: true })).body.candidates[0].stage === 'accepted', 'ứng viên đồng ý');
+  const hired = await hr('POST', `/recruitment/candidates/${cid}/hire`, {});
+  ok(hired.status === 201 && hired.body.employeeId > 0, 'tiếp nhận ứng viên thành nhân viên');
+  const newEmp = (await hr('GET', `/employees/${hired.body.employeeId}`)).body;
+  ok(newEmp.fullName === 'Tran Van Binh' && newEmp.department === 'Kỹ thuật' && newEmp.lcb === 20000000 && newEmp.joinDate === '2099-02-01', 'hồ sơ nhân viên lấy dữ liệu từ ứng viên và offer');
+  ok(newEmp.checklists.onboarding.total === 9, 'tự tạo danh sách việc vào làm');
+  ok((await hr('POST', `/recruitment/candidates/${cid}/hire`, {})).status === 409, 'không tiếp nhận hai lần');
+  ok((await admin('GET', '/users/audit')).body.some((x) => x.action === 'Tiếp nhận ứng viên thành nhân viên'), 'nhật ký ghi việc tiếp nhận');
+
   console.log(`\n${passed} kiểm tra đều đạt.`);
 } catch (e) {
   console.error('\n✗ THẤT BẠI:', e.message);

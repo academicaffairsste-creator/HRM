@@ -2,6 +2,9 @@
 //
 //   new ──HR gửi CV──▶ sent ──trưởng phòng──▶ approved ──TA gọi xác nhận, gửi thư──▶ invited
 //                                         └─▶ rejected
+//   invited ──kết quả phỏng vấn──▶ passed | failed
+//   passed ──gửi thư mời nhận việc──▶ offered ──phản hồi──▶ accepted | declined
+//   accepted ──tiếp nhận──▶ hired (tạo hồ sơ nhân viên + danh sách việc vào làm)
 //
 // Trưởng phòng chỉ thấy CV của phòng mình và chỉ những CV HR đã gửi (stage != 'new').
 import multer from 'multer';
@@ -13,6 +16,8 @@ import { parseCv, pdfSegments } from '../cv-parser.js';
 import { screen, suggestKeywords, keywordList, minYears } from '../screening.js';
 import { interviewEmail, interviewPage, interviewTime } from '../interview-letter.js';
 import { isHR } from '../auth.js';
+import { offerPage, vnDate } from '../offer-letter.js';
+import { startChecklist } from '../checklists.js';
 import { bad, forbidden, notFound, conflict, str, num } from '../util.js';
 
 const FIELDS = {
@@ -24,10 +29,12 @@ const FIELDS = {
 const keywordsOf = (x) => x.screen_keywords ?? suggestKeywords(`${x.jd_requirements ?? ''}\n${x.candidate_profile ?? ''}`);
 const yearsOf = (x) => minYears(`${x.jd_requirements ?? ''}\n${x.candidate_profile ?? ''}`);
 
-function view(c, x) {
+function view(c, x, user) {
   return {
     id: c.id, requestId: c.request_id, fileName: c.file_name, parseNote: c.parse_note, createdAt: c.created_at,
     stage: c.stage, priority: c.priority, reviewNote: c.review_note, interviewAt: c.interview_at, interviewPlace: c.interview_place, invitedAt: c.invited_at,
+    offerStart: c.offer_start, offeredAt: c.offered_at, hiredEmployeeId: c.hired_employee_id,
+    ...(user && isHR(user) ? { offerSalary: c.offer_salary, interviewNote: c.interview_note } : {}),
     ...Object.fromEntries(Object.entries(FIELDS).map(([k, col]) => [k, c[col]])),
     ...screen(c, keywordList(keywordsOf(x)), yearsOf(x)),
   };
@@ -36,7 +43,7 @@ function view(c, x) {
 /** Danh sách đã xếp: nhóm ưu tiên, rồi điểm cao trước. */
 function board(x, user) {
   const rows = all(`SELECT * FROM dim_candidate WHERE request_id = ? ${isHR(user) ? '' : "AND stage != 'new'"} ORDER BY id`, x.id)
-    .map((c) => view(c, x))
+    .map((c) => view(c, x, user))
     .sort((a, b) => (a.tier ?? 9) - (b.tier ?? 9) || (b.score ?? -1) - (a.score ?? -1) || a.id - b.id);
   return { keywords: keywordsOf(x), minYears: yearsOf(x), candidates: rows };
 }
@@ -159,6 +166,75 @@ export default function candidateRoutes(r, { load, expect, notifyHR, assertRevie
     res.json(board(x, req.user));
   });
 
+  // ── Sau phỏng vấn: kết quả → offer → nhận việc ──────────────────────
+  const money = (v) => { const n = Number(v); if (!Number.isFinite(n) || n < 1_000_000 || n > 1_000_000_000) throw bad('Mức lương không hợp lệ (từ 1 triệu đến 1 tỷ đồng)'); return Math.round(n); };
+
+  r.post('/candidates/:candidateId/result', hrOnly, (req, res) => {
+    const { c, x } = loadCandidate(req);
+    if (!['invited', 'passed', 'failed'].includes(c.stage)) throw conflict('Ứng viên chưa được mời phỏng vấn');
+    if (typeof req.body?.pass !== 'boolean') throw bad('Chọn đạt hoặc không đạt');
+    run('UPDATE dim_candidate SET stage = ?, interview_note = ? WHERE id = ?', req.body.pass ? 'passed' : 'failed', str(req.body?.note, 1000), c.id);
+    res.json(board(x, req.user));
+  });
+
+  function offerData(req) {
+    const { c, x } = loadCandidate(req);
+    if (!['passed', 'offered'].includes(c.stage)) throw conflict('Chỉ gửi thư mời nhận việc cho ứng viên đã đạt phỏng vấn');
+    const b = req.body ?? {};
+    const salary = money(b.salary);
+    const startDate = str(b.startDate, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate ?? '') || Number.isNaN(Date.parse(startDate))) throw bad('Chọn ngày bắt đầu làm việc');
+    if (startDate < new Date().toLocaleDateString('sv-SE')) throw bad('Ngày bắt đầu đã qua');
+    return { c, x, salary, startDate, data: { name: c.full_name, position: x.position, department: x.department, salary, startDate,
+      note: str(b.note, 500), sender: req.user.full_name, contact: str(b.contact, 100), deadline: str(b.deadline, 10) } };
+  }
+
+  r.post('/candidates/:candidateId/offer-preview', hrOnly, (req, res) => res.json({ html: offerPage(offerData(req).data) }));
+
+  r.post('/candidates/:candidateId/offer', hrOnly, (req, res) => {
+    const { c, x, salary, startDate, data } = offerData(req);
+    if (!c.email) throw bad('Ứng viên chưa có email. Bấm “Sửa” để bổ sung');
+    tx(() => {
+      run("UPDATE dim_candidate SET stage = 'offered', offer_salary = ?, offer_start = ?, offered_at = datetime('now') WHERE id = ?", salary, startDate, c.id);
+      sendMail({ kind: 'offer', to: c.email, by: req.user.id, subject: `Thư mời nhận việc vị trí ${x.position} – Renova Company`,
+        body: `Thân gửi ${c.full_name ?? 'Anh/Chị'},\n\nRenova trân trọng mời Anh/Chị nhận việc vị trí ${x.position}, ngày bắt đầu ${vnDate(startDate)}. Chi tiết trong thư đính kèm.\n\nTrân trọng,\n${req.user.full_name}`,
+        html: offerPage(data), attachHtml: offerPage(data), attachName: 'thu-moi-nhan-viec.pdf' });
+    });
+    res.json(board(x, req.user));
+  });
+
+  r.post('/candidates/:candidateId/offer-response', hrOnly, (req, res) => {
+    const { c, x } = loadCandidate(req);
+    if (c.stage !== 'offered') throw conflict('Ứng viên chưa được gửi thư mời nhận việc');
+    if (typeof req.body?.accepted !== 'boolean') throw bad('Chọn đồng ý hoặc từ chối');
+    run('UPDATE dim_candidate SET stage = ? WHERE id = ?', req.body.accepted ? 'accepted' : 'declined', c.id);
+    res.json(board(x, req.user));
+  });
+
+  /** Tiếp nhận: tạo hồ sơ nhân viên từ dữ liệu ứng viên + offer, và danh sách việc vào làm. */
+  r.post('/candidates/:candidateId/hire', hrOnly, (req, res) => {
+    const { c, x } = loadCandidate(req);
+    if (c.stage !== 'accepted') throw conflict('Ứng viên chưa đồng ý nhận việc');
+    if (c.hired_employee_id) throw conflict('Ứng viên đã được tiếp nhận');
+    let code = str(req.body?.code, 20);
+    if (!code) {
+      const max = all('SELECT code FROM employees').map((e) => Number(e.code)).filter(Number.isFinite).reduce((a, b) => Math.max(a, b), 0);
+      code = String(max + 1);
+    }
+    if (get('SELECT 1 FROM employees WHERE code = ?', code)) throw conflict('Mã nhân viên đã tồn tại');
+    const id = tx(() => {
+      const { lastInsertRowid } = run(
+        `INSERT INTO employees(code, full_name, department, position, dob, join_date, email, phone, lcb, insurance_salary, status)
+         VALUES (?,?,?,?,?,?,?,?,?,?, 'active')`,
+        code, c.full_name ?? c.file_name, x.department, x.position, c.dob, c.offer_start, c.email, c.phone, c.offer_salary ?? 0, c.offer_salary ?? 0);
+      run("UPDATE dim_candidate SET stage = 'hired', hired_employee_id = ? WHERE id = ?", lastInsertRowid, c.id);
+      startChecklist(Number(lastInsertRowid), 'onboarding');
+      return Number(lastInsertRowid);
+    });
+    notifyHR({ title: `Đã tiếp nhận ${label(c)}`, body: `${x.position} · ${x.department}. Hồ sơ mã ${code} và danh sách việc vào làm đã được tạo.`, link: `/ho-so/${id}` }, req.user.id);
+    res.status(201).json({ employeeId: id, code, ...board(x, req.user) });
+  });
+
   r.patch('/candidates/:candidateId', hrOnly, (req, res) => {
     const { c, x } = loadCandidate(req);
     const b = req.body ?? {};
@@ -170,7 +246,7 @@ export default function candidateRoutes(r, { load, expect, notifyHR, assertRevie
     }
     if (b.priority !== undefined) { sets.push('priority = ?'); vals.push([1, 2, 3].includes(Number(b.priority)) ? Number(b.priority) : null); }
     if (sets.length) run(`UPDATE dim_candidate SET ${sets.join(', ')} WHERE id = ?`, ...vals, c.id);
-    res.json(view(get('SELECT * FROM dim_candidate WHERE id = ?', c.id), x));
+    res.json(view(get('SELECT * FROM dim_candidate WHERE id = ?', c.id), x, req.user));
   });
 
   r.get('/candidates/:candidateId/file', (req, res) => {

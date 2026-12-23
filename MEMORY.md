@@ -45,10 +45,10 @@ Ghi lại *vì sao* dự án được làm như hiện tại, để người (ho
 - Xem và sửa từng ngoại lệ chấm công (hiện chỉ có tổng số).
 - Gợi ý JD bằng AI thật (Claude API) thay cho mẫu cố định.
 - Lịch buổi học theo ngày; danh sách ứng viên và lịch phỏng vấn (wireframe có nhắc "Phỏng vấn 3 ứng viên").
-- Bắt đổi mật khẩu ở lần đăng nhập đầu tiên.
 
 ## Lịch sử
 
+- 2026-12-23: Nhóm 4 (nghiệp vụ còn thiếu): vai trò Nhân viên tự xem (/ca-nhan), đơn nghỉ phép / làm thêm giờ do HR duyệt (/don-tu), danh sách việc vào/nghỉ việc trong hồ sơ, tuyển dụng nối tiếp tới kết quả phỏng vấn → offer → tiếp nhận thành nhân viên. users được dựng lại để thêm vai trò `employee` (migration trong db.js). Smoke test 136 kiểm tra. Chưa làm: trưởng phòng duyệt đơn (đụng quy tắc manager chỉ vào Tuyển dụng), quên mật khẩu qua email.
 - 2026-12-03 (đợt 2): Bộ tính lương theo file "Data SCA"; import/xuất Excel cùng cột; chấm công theo file mẫu tháng (nhiều sheet, nhiều file); tuyển dụng thêm mô tả công việc và yêu cầu ứng viên, "Gợi ý tạo JD", thông báo trong app + email (SMTP); công ty giả lập 103 người; smoke test 35 kiểm tra.
 - 2026-12-03: Đổi toàn bộ font sang Arial; tiêu đề và số liệu in đậm để giữ thứ bậc chữ.
 - 2026-12-03: Theo yêu cầu, app phủ toàn trang thay vì nằm trong khung bo góc giữa màn hình như wireframe.

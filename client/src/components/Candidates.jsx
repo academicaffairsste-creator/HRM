@@ -2,8 +2,10 @@
 // HR: tải CV, sàng lọc theo từ khóa, gửi trưởng phòng, gửi thư mời phỏng vấn.
 // Trưởng phòng: xem các CV được gửi và duyệt.
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { vnDate } from '../lib/format.js';
+import MoneyInput from './MoneyInput.jsx';
 import { Dialog, FileDrop, Loading, Modal, useLoad, useToast } from './ui.jsx';
 import Icon from './Icon.jsx';
 import { EmptyState, ErrorState } from './States.jsx';
@@ -15,7 +17,8 @@ const FIELDS = [
   ['languages', 'Ngoại ngữ', 'area'], ['certificates', 'Chứng chỉ', 'area'],
 ];
 const TIERS = [[1, 'Ưu tiên 1 · phù hợp cao'], [2, 'Ưu tiên 2 · cân nhắc'], [3, 'Ưu tiên 3 · ít phù hợp'], [null, 'Chưa xếp nhóm']];
-const STAGE = { new: ['Chưa gửi', 'n'], sent: ['Chờ trưởng phòng', ''], approved: ['Đã duyệt', 'g'], rejected: ['Không phù hợp', 'n'], invited: ['Đã mời PV', 'g'] };
+const STAGE = { new: ['Chưa gửi', 'n'], sent: ['Chờ trưởng phòng', ''], approved: ['Đã duyệt', 'g'], rejected: ['Không phù hợp', 'n'], invited: ['Đã mời PV', 'g'],
+  passed: ['Đạt phỏng vấn', 'g'], failed: ['Không đạt PV', 'n'], offered: ['Đã gửi offer', ''], accepted: ['Đồng ý nhận việc', 'g'], declined: ['Từ chối offer', 'n'], hired: ['Đã tiếp nhận', 'g'] };
 const MAX_FILES = 10;
 const when = (v) => (v ? `${v.slice(11, 16)} ${vnDate(v.slice(0, 10))}` : '');
 
@@ -28,6 +31,7 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
   const [removing, setRemoving] = useState(null);
   const [inviting, setInviting] = useState(null);
   const [asking, setAsking] = useState(false);
+  const [step, setStep] = useState(null); // { kind: 'result' | 'offer' | 'hire', candidate }
   const [note, setNote] = useState('');
   const toast = useToast();
   const list = data?.candidates ?? [];
@@ -55,7 +59,7 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
   };
 
   // HR chọn CV chưa gửi (hoặc bị loại); trưởng phòng chọn CV chờ duyệt (hoặc đổi quyết định).
-  const selectable = (c) => !closed && (isHR ? ['new', 'rejected'].includes(c.stage) : canReview && c.stage !== 'invited');
+  const selectable = (c) => !closed && (isHR ? ['new', 'rejected'].includes(c.stage) : canReview && ['sent', 'approved', 'rejected'].includes(c.stage));
   const chosen = list.filter((c) => picked.has(c.id) && selectable(c));
   const toggle = (id) => setPicked((cur) => { const next = new Set(cur); next.has(id) ? next.delete(id) : next.add(id); return next; });
 
@@ -112,12 +116,24 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
                         <span className={`tg ${STAGE[c.stage][1]}`}>{STAGE[c.stage][0]}</span>
                         {c.reviewNote && <div className="muted">{c.reviewNote}</div>}
                         {c.interviewAt && <div className="muted">{when(c.interviewAt)}</div>}
+                        {c.interviewNote && <div className="muted">{c.interviewNote}</div>}
+                        {c.offerSalary ? <div className="muted">Offer {(c.offerSalary / 1e6).toLocaleString('vi-VN')} tr · từ {vnDate(c.offerStart)}</div> : null}
                       </td>
                       <td className="r">
                         <div className="row end wrap" style={{ gap: 6 }}>
                           {isHR && !closed && ['approved', 'invited'].includes(c.stage) && (
                             <button className="btn" onClick={() => setInviting(c)}><Icon name="mail" size={16} inline />{c.stage === 'invited' ? 'Gửi lại thư' : 'Gửi Interview Letter'}</button>
                           )}
+                          {isHR && c.stage === 'invited' && <button className="btn" onClick={() => setStep({ kind: 'result', candidate: c })}><Icon name="check" size={16} inline />Kết quả PV</button>}
+                          {isHR && c.stage === 'passed' && <button className="btn" onClick={() => setStep({ kind: 'offer', candidate: c })}><Icon name="mail" size={16} inline />Gửi offer</button>}
+                          {isHR && c.stage === 'offered' && (
+                            <>
+                              <button className="btn" onClick={() => run(async () => apply(await api.post(`/recruitment/candidates/${c.id}/offer-response`, { accepted: true })), 'Đã ghi: ứng viên đồng ý')}>Đồng ý</button>
+                              <button className="bt2 sm" onClick={() => run(async () => apply(await api.post(`/recruitment/candidates/${c.id}/offer-response`, { accepted: false })), 'Đã ghi: ứng viên từ chối')}>Từ chối</button>
+                            </>
+                          )}
+                          {isHR && c.stage === 'accepted' && <button className="btn" onClick={() => setStep({ kind: 'hire', candidate: c })}><Icon name="users" size={16} inline />Tiếp nhận</button>}
+                          {isHR && c.stage === 'hired' && c.hiredEmployeeId && <Link className="bt2 sm" to={`/ho-so/${c.hiredEmployeeId}`}>Hồ sơ</Link>}
                           <button className="bt2 sm" onClick={() => setViewing(c)}>Chi tiết</button>
                           <a className="bt2 sm" href={`/api/recruitment/candidates/${c.id}/file`} title={c.fileName}>CV</a>
                           {isHR && <button className="bt2 sm" onClick={() => setEditing(c)}>Sửa</button>}
@@ -170,6 +186,10 @@ export default function Candidates({ requestId, closed, isHR, canReview, onCount
       <Modal open={!!inviting} onClose={() => setInviting(null)} wide label="Thư mời phỏng vấn">
         {inviting && <InviteForm candidate={inviting} onClose={() => setInviting(null)}
           onSent={(next) => { apply(next); setInviting(null); toast('Đã gửi thư mời phỏng vấn'); }} />}
+      </Modal>
+      <Modal open={!!step} onClose={() => setStep(null)} wide={step?.kind === 'offer'} label="Bước tiếp theo của ứng viên">
+        {step && <StepForm step={step} onClose={() => setStep(null)}
+          onDone={(next, msg) => { apply(next); setStep(null); toast(msg); }} />}
       </Modal>
       <Dialog open={!!removing} icon="trash" title="Xóa ứng viên?" onClose={() => setRemoving(null)} confirmLabel="Xóa"
         onConfirm={() => run(async () => { await api.del(`/recruitment/candidates/${removing.id}`); setRemoving(null); await reload(); })}>
@@ -272,6 +292,74 @@ function CandidateForm({ candidate, onClose, onSaved }) {
         ))}
       </div>
       <div className="row end"><button className="bt2" onClick={onClose}>Hủy</button><button className="btn" onClick={save} disabled={busy}>Lưu</button></div>
+    </>
+  );
+}
+
+/** Kết quả phỏng vấn / thư mời nhận việc / tiếp nhận thành nhân viên. */
+function StepForm({ step, onClose, onDone }) {
+  const { kind, candidate: c } = step;
+  const name = c.fullName ?? c.fileName;
+  const [f, setF] = useState({ pass: true, note: '', salary: c.offerSalary ?? '', startDate: c.offerStart ?? '', contact: '', deadline: '', code: '' });
+  const [preview, setPreview] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setPreview(null); };
+
+  const submit = async (previewOnly) => {
+    setBusy(true);
+    try {
+      if (kind === 'result') onDone(await api.post(`/recruitment/candidates/${c.id}/result`, { pass: f.pass, note: f.note }), f.pass ? 'Đã ghi: đạt phỏng vấn' : 'Đã ghi: không đạt phỏng vấn');
+      else if (kind === 'offer') {
+        const body = { salary: f.salary, startDate: f.startDate, note: f.note, contact: f.contact, deadline: f.deadline || undefined };
+        if (previewOnly) setPreview((await api.post(`/recruitment/candidates/${c.id}/offer-preview`, body)).html);
+        else onDone(await api.post(`/recruitment/candidates/${c.id}/offer`, body), 'Đã gửi thư mời nhận việc');
+      } else {
+        const r = await api.post(`/recruitment/candidates/${c.id}/hire`, { code: f.code });
+        onDone(r, `Đã tạo hồ sơ nhân viên mã ${r.code}. Mở hồ sơ để làm danh sách việc vào làm.`);
+      }
+    } catch (e) { toast(e.message, 'err'); } finally { setBusy(false); }
+  };
+
+  const title = { result: 'Kết quả phỏng vấn', offer: 'Thư mời nhận việc', hire: 'Tiếp nhận thành nhân viên' }[kind];
+  return (
+    <>
+      <div className="row between"><h2>{title} · {name}</h2><button className="x" onClick={onClose} aria-label="Đóng"><Icon name="close" size={16} /></button></div>
+      {kind === 'result' && (
+        <>
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className={`chip ${f.pass ? 'on' : ''}`} onClick={() => setF({ ...f, pass: true })}>Đạt</button>
+            <button type="button" className={`chip ${!f.pass ? 'on' : ''}`} onClick={() => setF({ ...f, pass: false })}>Không đạt</button>
+          </div>
+          <label className="field"><div className="fl">Nhận xét của người phỏng vấn</div><textarea rows={3} value={f.note} onChange={set('note')} /></label>
+        </>
+      )}
+      {kind === 'offer' && (
+        <>
+          <div className="row stack-md">
+            <label className="field fx"><div className="fl">Lương cơ bản (đồng/tháng) *</div><MoneyInput value={f.salary} onChange={(v) => { setF({ ...f, salary: v }); setPreview(null); }} /></label>
+            <label className="field fx"><div className="fl">Ngày bắt đầu làm việc *</div><input type="date" value={f.startDate} onChange={set('startDate')} /></label>
+          </div>
+          <div className="row stack-md">
+            <label className="field fx"><div className="fl">Hạn phản hồi</div><input type="date" value={f.deadline} onChange={set('deadline')} /></label>
+            <label className="field fx"><div className="fl">SĐT liên hệ</div><input value={f.contact} onChange={set('contact')} /></label>
+          </div>
+          <label className="field"><div className="fl">Ghi chú thêm (thử việc, phúc lợi…)</div><input value={f.note} onChange={set('note')} /></label>
+          <div className="note"><Icon name="mail" size={16} inline />Thư gửi tới <b>{c.email ?? '(chưa có email)'}</b>. Mức lương chỉ HR xem được; trưởng phòng không thấy.</div>
+          {preview && <iframe title="Xem trước thư" sandbox="" srcDoc={preview} style={{ width: '100%', height: '50vh', border: 0 }} />}
+        </>
+      )}
+      {kind === 'hire' && (
+        <>
+          <div className="note">Hồ sơ nhân viên sẽ được tạo từ thông tin ứng viên và offer ({c.offerSalary ? `${(c.offerSalary / 1e6).toLocaleString('vi-VN')} tr` : '—'}, vào làm {vnDate(c.offerStart)}), kèm danh sách việc vào làm.</div>
+          <label className="field"><div className="fl">Mã nhân viên (để trống = tự cấp mã kế tiếp)</div><input value={f.code} onChange={set('code')} /></label>
+        </>
+      )}
+      <div className="row end">
+        <button className="bt2" onClick={onClose}>Hủy</button>
+        {kind === 'offer' && <button className="bt2" onClick={() => submit(true)} disabled={busy}>Xem trước thư</button>}
+        <button className="btn" onClick={() => submit(false)} disabled={busy}>{busy ? 'Đang xử lý…' : { result: 'Lưu kết quả', offer: 'Gửi thư', hire: 'Tiếp nhận' }[kind]}</button>
+      </div>
     </>
   );
 }

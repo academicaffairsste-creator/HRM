@@ -22,15 +22,16 @@ const SECRET = loadSecret();
  * manager (trưởng phòng) may only use recruitment.
  */
 export const MODULES = {
-  admin: ['dashboard', 'attendance', 'recruitment', 'payroll', 'training', 'profiles', 'reports', 'accounts'],
-  hr: ['dashboard', 'attendance', 'recruitment', 'payroll', 'training', 'profiles', 'reports'],
+  admin: ['dashboard', 'attendance', 'recruitment', 'payroll', 'training', 'profiles', 'requests', 'reports', 'accounts'],
+  hr: ['dashboard', 'attendance', 'recruitment', 'payroll', 'training', 'profiles', 'requests', 'reports'],
   manager: ['recruitment'],
+  employee: ['me'],   // nhân viên: chỉ xem dữ liệu của chính mình
 };
 
 export function publicUser(u) {
   return {
     id: u.id, username: u.username, fullName: u.full_name, email: u.email,
-    role: u.role, department: u.department, modules: MODULES[u.role] ?? [], mustChangePassword: !!u.must_change,
+    role: u.role, department: u.department, employeeId: u.employee_id ?? null, modules: MODULES[u.role] ?? [], mustChangePassword: !!u.must_change,
   };
 }
 

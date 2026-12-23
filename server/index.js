@@ -17,6 +17,8 @@ import payrollRoutes from './routes/payroll.js';
 import trainingRoutes, { runTrainingReminders } from './routes/training.js';
 import employeeRoutes from './routes/employees.js';
 import reportRoutes from './routes/reports.js';
+import meRoutes from './routes/me.js';
+import requestRoutes from './routes/requests.js';
 import { auditMutations, pruneAudit } from './audit.js';
 import { startAutoBackup } from './backup.js';
 
@@ -56,6 +58,8 @@ api.use('/payroll', requireModule('payroll'), payrollRoutes);
 api.use('/training', requireModule('training'), trainingRoutes);
 api.use('/employees', requireModule('profiles'), employeeRoutes);
 api.use('/reports', requireModule('reports'), reportRoutes);
+api.use('/requests', requireModule('requests'), requestRoutes);
+api.use('/me', requireModule('me'), meRoutes);
 api.get('/health', (_req, res) => res.json({ ok: true, users: get('SELECT COUNT(*) AS n FROM users').n }));
 api.use((_req, res) => res.status(404).json({ error: 'Không tìm thấy API' }));
 app.use('/api', api);

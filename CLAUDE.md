@@ -11,7 +11,7 @@ npm install
 npm run dev      # API :3001 + Vite :5173 (proxy /api) → mở http://localhost:5173
 npm run build    # build client vào dist/
 npm start        # 1 tiến trình phục vụ cả API lẫn dist/ tại http://localhost:3001
-npm run check    # smoke test end-to-end trên DB tạm (80 kiểm tra, gồm phân quyền, bảo mật, sao lưu)
+npm run check    # smoke test end-to-end trên DB tạm (136 kiểm tra, gồm phân quyền, bảo mật, sao lưu, đơn từ, vào/nghỉ việc, tuyển dụng → nhân viên)
 npm run seed     # XÓA toàn bộ dữ liệu và tạo lại dữ liệu mẫu
 ```
 
@@ -21,6 +21,7 @@ Lần chạy đầu tự tạo `data/hrm.db` và dữ liệu mẫu: công ty Ren
 |---|---|---|
 | `admin` | `Admin@123` | Quản trị HR (mọi mục + Báo cáo + Tài khoản) |
 | `hr.lan` | `Hr@12345` | HR (mọi mục + Báo cáo, trừ Tài khoản) |
+| `nv.demo` | `Nv@12345` | Nhân viên (chỉ mục Cá nhân: phiếu lương, công, gửi đơn; gắn với một nhân viên Kỹ thuật) |
 | `tp.minh` / `tp.nam` / `tp.hoa` / `tp.khoa` / `tp.vy` / `tp.son` | `Tp@12345` | Trưởng phòng Kỹ thuật / Kinh doanh / Kế toán / Kho vận / Marketing / CSKH (chỉ Tuyển dụng) |
 
 Đổi các mật khẩu này trước khi cho người thật dùng.
@@ -41,7 +42,10 @@ server/
   mail.js           gửi email qua SMTP (nodemailer) từ outbox
   seed.js           dữ liệu mẫu + tài khoản demo
   smoke-test.js     test end-to-end (npm run check)
-  routes/           auth, users, notifications, dashboard, attendance, recruitment, payroll, training, employees, reports
+  routes/           auth, users, notifications, dashboard, attendance, recruitment, candidates, payroll, training, employees, reports, requests (HR duyệt đơn), me (nhân viên tự xem)
+  leave.js          quy tắc đơn nghỉ phép / làm thêm giờ (ngày làm việc, số dư phép, trần OT 40 giờ/tháng)
+  checklists.js     mẫu danh sách việc vào làm / nghỉ việc
+  offer-letter.js   thư mời nhận việc
 client/src/
   App.jsx           routes + Guard theo module
   components/       Layout (sidebar, tab phải, chuyển trang), ui.jsx (Modal, Dialog, Stepper, FileDrop, Stagger…),
@@ -61,6 +65,10 @@ data/               DB + file upload (gitignored)
 - **Trưởng phòng (`manager`) chỉ vào Tuyển dụng, và chỉ thấy phòng của mình.** Trong `routes/recruitment.js`, mọi truy vấn phải lọc theo `department`/`requester_id` cho manager, và manager luôn tạo yêu cầu cho chính phòng mình (server ép giá trị này). Thêm tính năng cho manager thì thêm kiểm tra vào `npm run check`.
 - Luồng tuyển dụng có trạng thái cố định: `draft → submitted → jd_draft → jd_pending → recruiting → closed` (+ `jd_rejected`). Sơ đồ ở đầu `routes/recruitment.js`; đổi luồng thì sửa cả CHECK constraint trong `db.js`.
 - **Ứng viên** (`server/routes/candidates.js`): HR quản lý; trưởng phòng chỉ xem/duyệt CV của phòng mình đã được HR gửi. Giai đoạn `new → sent → approved|rejected → invited`. Sàng lọc ở `server/screening.js`, thư mời ở `server/interview-letter.js`. CV PDF được đọc ở server (`server/cv-parser.js`) và lưu vào bảng `dim_candidate`; thiếu thông tin thì để NULL, không suy đoán. PDF scan chưa đọc được (không có OCR).
+- **Nhân viên (`employee`)** chỉ có module `me` (`/ca-nhan`): `routes/me.js` luôn lấy hồ sơ từ `users.employee_id` của tài khoản, không bao giờ nhận mã nhân viên từ client; chỉ thấy phiếu lương đã được HR gửi. Mỗi hồ sơ có tối đa một tài khoản. Thêm API cho vai trò này thì thêm kiểm tra vào `npm run check`.
+- **Đơn từ** (bảng `requests`, `leave.js`): nhân viên gửi đơn nghỉ phép / làm thêm giờ, **HR/admin duyệt** (module `requests`, `/don-tu`); chưa có luồng trưởng phòng duyệt (muốn thêm phải sửa quy tắc "trưởng phòng chỉ vào Tuyển dụng"). Đơn đã duyệt chỉ để đối chiếu khi chốt công, không tự ghi vào chấm công hay lương. Phép năm mặc định 12 ngày (`settings` `leave.annualDays`).
+- **Vào / nghỉ việc**: tab "Vào / nghỉ việc" trong hồ sơ (`checklist_items`). "Hoàn tất nghỉ việc" (`POST /employees/:id/offboard`) cần xong hết danh sách, đặt `status='left'` + `leave_date` và khóa tài khoản đăng nhập gắn với hồ sơ.
+- **Tuyển dụng sau phỏng vấn** (`candidates.js`): `invited → passed|failed → offered → accepted|declined → hired`. `hire` tạo hồ sơ nhân viên (lương cơ bản = lương offer, vào làm = ngày offer) và danh sách vào làm. Mức lương offer và nhận xét phỏng vấn chỉ HR thấy.
 - **Phiếu lương**: mẫu HTML ở `server/payslip-html.js`, PDF đính kèm tạo bằng Edge/Chrome (`server/pdf.js`). Địa chỉ mẫu `@renova.vn` không bao giờ gửi thật.
 - Lỗi trả về cho người dùng: `throw bad('…')` / `forbidden()` / `notFound()` / `conflict()` từ `util.js`, thông điệp tiếng Việt.
 - Tiền lưu bằng VND (số nguyên) trong DB; client hiển thị "14,5 tr" bằng `million()`.

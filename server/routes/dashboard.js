@@ -44,6 +44,14 @@ r.get('/', (_req, res) => {
     todos.push({ title: `Chốt bảng công tháng ${m}`, note: att.n ? `Hạn 05/${String(m).padStart(2, '0')} · ${att.ex} ngoại lệ` : 'Chưa import dữ liệu chấm công', urgent: now.getDate() <= 5, to: '/cham-cong' });
   }
   for (const j of pendingJd) todos.push({ title: `JD ${j.position} chờ trưởng phòng duyệt`, note: j.department, to: '/tuyen-dung' });
+  const pendingReq = get("SELECT COUNT(*) AS n FROM requests WHERE status = 'pending'").n;
+  if (pendingReq) todos.push({ title: `${pendingReq} đơn nghỉ phép / làm thêm chờ duyệt`, note: 'Từ nhân viên', urgent: true, to: '/don-tu' });
+  const onboarding = all(`SELECT e.id, e.full_name, SUM(c.done) AS done, COUNT(*) AS total FROM checklist_items c JOIN employees e ON e.id = c.employee_id
+    WHERE c.kind = 'onboarding' AND e.status = 'active' GROUP BY e.id HAVING done < total ORDER BY e.id DESC LIMIT 3`);
+  for (const o of onboarding) todos.push({ title: `Vào làm: ${o.full_name} (${o.done}/${o.total} việc)`, note: 'Danh sách việc vào làm', to: `/ho-so/${o.id}` });
+  const offboarding = all(`SELECT e.id, e.full_name, SUM(c.done) AS done, COUNT(*) AS total FROM checklist_items c JOIN employees e ON e.id = c.employee_id
+    WHERE c.kind = 'offboarding' AND e.status = 'active' GROUP BY e.id ORDER BY e.id DESC LIMIT 3`);
+  for (const o of offboarding) todos.push({ title: `Nghỉ việc: ${o.full_name} (${o.done}/${o.total} việc)`, note: 'Danh sách việc nghỉ việc', to: `/ho-so/${o.id}` });
   if (newReqs) todos.push({ title: `${newReqs} yêu cầu tuyển dụng chờ soạn JD`, note: 'Từ trưởng phòng', urgent: true, to: '/tuyen-dung' });
   if (expiring.length) todos.push({ title: `${expiring.length} hợp đồng hết hạn trong 30 ngày`, note: expiring.slice(0, 3).map((c) => c.full_name).join(', '), to: '/ho-so' });
   if (locked && sent < headcount) todos.push({ title: `Gửi phiếu lương tháng ${m}`, note: `${sent}/${headcount} đã gửi`, to: '/luong' });

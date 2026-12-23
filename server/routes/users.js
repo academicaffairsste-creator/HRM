@@ -8,13 +8,27 @@ import { backupNow, listBackups, BACKUP_DIR, BACKUP_NAME } from '../backup.js';
 import path from 'node:path';
 
 const r = Router();
-const ROLES = ['admin', 'hr', 'manager'];
+const ROLES = ['admin', 'hr', 'manager', 'employee'];
 
 const view = (u) => ({
   id: u.id, username: u.username, fullName: u.full_name, email: u.email,
   role: u.role, department: u.department, active: !!u.active, createdAt: u.created_at,
   mustChange: !!u.must_change, lastLoginAt: u.last_login_at,
+  employeeId: u.employee_id ?? null, employeeCode: u.employee_id ? get('SELECT code FROM employees WHERE id = ?', u.employee_id)?.code ?? null : null,
 });
+
+/** Tài khoản nhân viên gắn với đúng một hồ sơ (theo mã nhân viên). */
+function linkEmployee(b, role, selfId = null) {
+  if (role !== 'employee') return null;
+  const code = str(b.employeeCode);
+  if (!code) throw bad('Tài khoản nhân viên cần mã nhân viên');
+  const e = get('SELECT * FROM employees WHERE code = ?', code);
+  if (!e) throw bad('Không có nhân viên mã ' + code);
+  if (e.status !== 'active') throw bad('Nhân viên này đã nghỉ việc');
+  const used = get('SELECT id FROM users WHERE employee_id = ? AND id != ?', e.id, selfId ?? 0);
+  if (used) throw conflict('Nhân viên này đã có tài khoản');
+  return e;
+}
 
 r.get('/', (_req, res) => {
   res.json(all('SELECT * FROM users ORDER BY active DESC, role, full_name').map(view));
@@ -28,9 +42,10 @@ r.post('/', (req, res) => {
   if (String(b.password).length < 8) throw bad('Mật khẩu cần ít nhất 8 ký tự');
   if (b.role === 'manager' && !str(b.department)) throw bad('Trưởng phòng cần có phòng ban');
   if (get('SELECT 1 FROM users WHERE username = ?', b.username)) throw conflict('Tên đăng nhập đã tồn tại');
+  const emp = linkEmployee(b, b.role);
   const { lastInsertRowid } = run(
-    'INSERT INTO users(username, password_hash, full_name, email, role, department, must_change) VALUES (?,?,?,?,?,?,1)',
-    b.username, bcrypt.hashSync(String(b.password), 10), str(b.fullName), str(b.email), b.role, str(b.department),
+    'INSERT INTO users(username, password_hash, full_name, email, role, department, must_change, employee_id) VALUES (?,?,?,?,?,?,1,?)',
+    b.username, bcrypt.hashSync(String(b.password), 10), str(b.fullName), str(b.email) ?? emp?.email ?? null, b.role, emp ? emp.department : str(b.department), emp?.id ?? null,
   );
   res.status(201).json(view(get('SELECT * FROM users WHERE id = ?', lastInsertRowid)));
 });
@@ -45,11 +60,13 @@ r.patch('/:id', (req, res) => {
   }
   const role = b.role ?? u.role;
   if (!ROLES.includes(role)) throw bad('Vai trò không hợp lệ');
-  const department = b.department !== undefined ? str(b.department) : u.department;
+  let department = b.department !== undefined ? str(b.department) : u.department;
   if (role === 'manager' && !department) throw bad('Trưởng phòng cần có phòng ban');
-  run('UPDATE users SET full_name = ?, email = ?, role = ?, department = ?, active = ? WHERE id = ?',
+  const emp = role === 'employee' ? linkEmployee({ employeeCode: b.employeeCode ?? get('SELECT code FROM employees WHERE id = ?', u.employee_id)?.code }, role, u.id) : null;
+  if (emp) department = emp.department;
+  run('UPDATE users SET full_name = ?, email = ?, role = ?, department = ?, active = ?, employee_id = ? WHERE id = ?',
     str(b.fullName) ?? u.full_name, b.email !== undefined ? str(b.email) : u.email, role, department,
-    b.active === undefined ? u.active : (b.active ? 1 : 0), u.id);
+    b.active === undefined ? u.active : (b.active ? 1 : 0), emp?.id ?? null, u.id);
   if (b.password) {
     if (String(b.password).length < 8) throw bad('Mật khẩu cần ít nhất 8 ký tự');
     // Mật khẩu do admin cấp lại: người dùng phải đổi ngay ở lần đăng nhập tới (trừ khi admin tự đổi cho mình).
