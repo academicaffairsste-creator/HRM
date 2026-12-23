@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { api, qs } from '../lib/api.js';
 import { million, periodRange, shiftPeriod, vnd, num } from '../lib/format.js';
 import { readPayrollFile, downloadPayrollTemplate, exportPayroll } from '../lib/payrollSheet.js';
+import MoneyInput from '../components/MoneyInput.jsx';
 import { Dialog, EASE, Loading, Modal, PageHead, useLoad, useToast } from '../components/ui.jsx';
 
 const ALLOWANCE_LABELS = [['meal', 'Cơm'], ['fuel', 'Xăng xe'], ['travel', 'Đi lại / Gửi xe'], ['phone', 'Điện thoại'], ['housing', 'Nhà ở'], ['otherAllowance', 'PC khác']];
@@ -248,6 +249,9 @@ const INPUT_FIELDS = [
   ['otherAdd', 'Các khoản cộng khác (sau thuế)'], ['otherAddNote', 'Diễn giải'], ['otherDeduct', 'Các khoản trừ khác (sau thuế)'],
 ];
 
+// Ô số giờ/ngày có phần thập phân và ô ghi chú giữ nguyên; còn lại là số tiền (VND), có thể âm (điều chỉnh).
+const PLAIN_FIELDS = new Set(['workDaysOverride', 'otTaxableHours', 'otNonTaxHours', 'otherAddNote']);
+
 function InputsEditor({ row, period, onClose, onSaved }) {
   const [f, setF] = useState({});
   const [busy, setBusy] = useState(false);
@@ -269,8 +273,10 @@ function InputsEditor({ row, period, onClose, onSaved }) {
           <div className="grid3" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
             {INPUT_FIELDS.map(([k, l]) => (
               <label key={k} className="field"><div className="fl">{l}</div>
-                <input value={f[k] ?? ''} inputMode={k === 'otherAddNote' ? 'text' : 'decimal'}
-                  onChange={(e) => setF({ ...f, [k]: e.target.value === '' ? undefined : e.target.value })} />
+                {PLAIN_FIELDS.has(k)
+                  ? <input value={f[k] ?? ''} inputMode={k === 'otherAddNote' ? 'text' : 'decimal'}
+                      onChange={(e) => setF({ ...f, [k]: e.target.value === '' ? undefined : e.target.value })} />
+                  : <MoneyInput allowNegative value={f[k]} onChange={(v) => setF({ ...f, [k]: v === '' ? undefined : v })} />}
               </label>
             ))}
           </div>

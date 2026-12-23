@@ -81,3 +81,7 @@ Người dùng bật "giảm chuyển động" ở hệ điều hành thì `Moti
 - Thanh điều hướng ở đáy: 4 mục đầu + nút "Thêm"; nút sáng/tối chuyển lên góc trên bên trái.
 - Chừa safe-area (`viewport-fit=cover` + `env(safe-area-inset-*)`); ô nhập chữ 16px để iOS không tự phóng to; hộp thoại trượt từ đáy.
 - `Modal` render vào `document.body` (trang có hiệu ứng filter làm lệch `position: fixed`).
+
+## Ô nhập tiền
+
+- Dùng `components/MoneyInput.jsx` cho mọi ô nhập số tiền VND: tự thêm dấu chấm hàng nghìn khi gõ, giá trị lưu/gửi lên server vẫn là chuỗi số thuần. Hiển thị dùng `vnd()` / `million()` / `num()` trong `lib/format.js` (định dạng `vi-VN`).

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, qs } from '../lib/api.js';
 import { million, vnDate } from '../lib/format.js';
+import MoneyInput from '../components/MoneyInput.jsx';
 import { Loading, Modal, PageHead, useLoad, useToast } from '../components/ui.jsx';
 
 export default function Profiles() {
@@ -76,6 +77,9 @@ export function EmployeeForm({ open, onClose, onSaved, employee, departments = [
   const field = (k, label, props = {}) => (
     <label className="field fx"><div className="fl">{label}</div><input value={f[k] ?? ''} onChange={set(k)} {...props} /></label>
   );
+  const moneyField = (k, label, props = {}) => (
+    <label className="field fx"><div className="fl">{label}</div><MoneyInput value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} {...props} /></label>
+  );
 
   return (
     <Modal open={open} onClose={onClose} wide label="Hồ sơ nhân viên">
@@ -106,9 +110,9 @@ export function EmployeeForm({ open, onClose, onSaved, employee, departments = [
             <datalist id="level-list">{['Staff', 'PG/PB', 'Sup', 'TL', 'ASM', 'Mgr', 'Exec', 'Intern', 'CTV'].map((x) => <option key={x} value={x} />)}</datalist>
           </label>
         </div>
-        <div className="row">{field('lcb', 'LCB', { inputMode: 'numeric' })}{field('hscv', 'HSCV', { inputMode: 'numeric' })}{field('insuranceSalary', 'Lương đóng BH', { inputMode: 'numeric', placeholder: '= LCB' })}</div>
-        <div className="row">{field('meal', 'Cơm', { inputMode: 'numeric' })}{field('fuel', 'Xăng xe', { inputMode: 'numeric' })}{field('travel', 'Đi lại / Gửi xe', { inputMode: 'numeric' })}</div>
-        <div className="row">{field('phoneAllowance', 'Điện thoại', { inputMode: 'numeric' })}{field('housing', 'Nhà ở', { inputMode: 'numeric' })}{field('otherAllowance', 'PC khác', { inputMode: 'numeric' })}</div>
+        <div className="row">{moneyField('lcb', 'LCB')}{moneyField('hscv', 'HSCV')}{moneyField('insuranceSalary', 'Lương đóng BH', { placeholder: '= LCB' })}</div>
+        <div className="row">{moneyField('meal', 'Cơm')}{moneyField('fuel', 'Xăng xe')}{moneyField('travel', 'Đi lại / Gửi xe')}</div>
+        <div className="row">{moneyField('phoneAllowance', 'Điện thoại')}{moneyField('housing', 'Nhà ở')}{moneyField('otherAllowance', 'PC khác')}</div>
         <div className="row">
           <label className="field fx"><div className="fl">BHXH</div>
             <select value={f.insuranceStatus} onChange={set('insuranceStatus')}>
